@@ -4203,8 +4203,9 @@ window.GBO = { Lib, init3DScene, cityStyle, Background };
 document.addEventListener('DOMContentLoaded', () => {
   const $ = id => document.getElementById(id);
   const splash = $('splash'), wrap = document.querySelector('.wrap'), nav = document.querySelector('.navwrap'), btn = $('menuBtn'), bg = $('drawerBg');
-  wrap.inert = true; $('splashGo').focus();
-  $('splashGo').onclick = () => { splash.classList.add('off'); wrap.inert = false; btn.focus(); };
+  const skipSplash = new URLSearchParams(location.search).get('skipSplash') === '1' || localStorage.getItem('gbo_splash_seen') === '1';
+  if (skipSplash) { splash.classList.add('off'); wrap.inert = false; } else { wrap.inert = true; $('splashGo').focus(); }
+  $('splashGo').onclick = () => { splash.classList.add('off'); wrap.inert = false; try { localStorage.setItem('gbo_splash_seen', '1'); } catch (_) {} btn.focus(); };
   const set = open => { nav.classList.toggle('open', open); bg.hidden = !open; btn.setAttribute('aria-expanded', open); };
   btn.onclick = () => { set(true); setTimeout(() => nav.querySelector('button.active').focus(), 260); };
   bg.onclick = () => set(false);
