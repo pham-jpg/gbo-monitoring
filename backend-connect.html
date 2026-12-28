@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBO Monitoring · Backend connection setup</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1215;--panel:#161b1f;--line:#2b333a;--ink:#e6eaed;--muted:#8e9aa4;--accent:#f5bf1f;--ok:#6fd79a;--bad:#ff8b8f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;line-height:1.55}.wrap{max-width:760px;margin:40px auto;padding:0 18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin:16px 0}h1{font-size:1.6rem}h2{font-size:1.05rem}p,.muted{color:var(--muted)}label{display:block;margin:14px 0 6px;font-weight:600}input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:#1d2328;color:var(--ink)}button,a.btn{display:inline-block;padding:11px 16px;border:0;border-radius:8px;background:var(--accent);color:#14181b;font-weight:700;cursor:pointer;text-decoration:none;margin:8px 8px 0 0}.secondary{background:#252d33;color:var(--ink)}.status{padding:12px;border-radius:8px;background:#20272c;white-space:pre-wrap;overflow-wrap:anywhere}.ok{color:var(--ok)}.bad{color:var(--bad)}code{overflow-wrap:anywhere}small{color:var(--muted)}
+</style>
+</head>
+<body><main class="wrap">
+<p>GBO MONITORING / SYSTEM ADMINISTRATION</p>
+<h1>Backend connection setup</h1>
+<p>Локальная диагностическая страница для подключения проекта к Supabase. Данные конфигурации сохраняются только в этом браузере.</p>
+<div class="panel">
+<h2>1. Публичная конфигурация Supabase</h2>
+<label for="url">Project URL</label><input id="url" type="url" placeholder="https://your-project.supabase.co" autocomplete="off">
+<label for="key">Publishable key / anon public key</label><input id="key" type="password" placeholder="sb_publishable_… или anon public key" autocomplete="off">
+<small>Не вставляйте service_role key, пароль БД или другие секретные административные ключи.</small><br>
+<button id="save">Сохранить в этом браузере</button><button class="secondary" id="clear">Очистить конфигурацию</button>
+</div>
+<div class="panel">
+<h2>2. Проверка соединения</h2>
+<p>Проверяет доступность Supabase Auth и чтение таблицы assets. Если таблица закрыта RLS или схема ещё не применена, результат покажет ошибку — это не означает, что сам URL недоступен.</p>
+<button id="test">Проверить Supabase</button>
+<div id="status" class="status" role="status" aria-live="polite">Ожидание проверки…</div>
+</div>
+<div class="panel">
+<h2>Что пока не подключено</h2>
+<p>Основной сайт продолжает использовать демонстрационные данные и LocalStorage. Эта страница — диагностический первый этап, а не переключение production-данных. После создания Supabase-проекта потребуется подключить реальные формы и списки, настроить роли, RLS, Storage и протестировать права пользователей.</p>
+<a class="btn secondary" href="./">Вернуться в GBO Monitoring</a>
+<a class="btn secondary" href="https://github.com/pham-jpg/gbo-monitoring/blob/main/supabase/schema.sql">Открыть SQL-схему</a>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id),KEY='gbo_supabase_public_config_v1';
+function load(){try{const c=JSON.parse(localStorage.getItem(KEY)||'{}');$('url').value=c.url||'';$('key').value=c.key||''}catch{}}
+function config(){return{url:$('url').value.trim().replace(/\/$/,''),key:$('key').value.trim()}}
+$('save').onclick=()=>{const c=config();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(c.url)||!c.key){$('status').textContent='Проверьте URL и публичный ключ. URL должен быть вида https://project.supabase.co';return}localStorage.setItem(KEY,JSON.stringify(c));$('status').textContent='Конфигурация сохранена в localStorage этого браузера. Основной сайт пока не переключён на backend.'};
+$('clear').onclick=()=>{localStorage.removeItem(KEY);$('url').value='';$('key').value='';$('status').textContent='Конфигурация удалена из этого браузера.'};
+$('test').onclick=async()=>{const c=config();$('status').textContent='Выполняется проверка…';if(!window.supabase?.createClient){$('status').textContent='Supabase JS SDK не загрузился. Проверьте доступ к CDN.';return}if(!c.url||!c.key){$('status').textContent='Сначала введите Project URL и публичный ключ.';return}try{const client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:false,autoRefreshToken:false}});const auth=await client.auth.getSession();const db=await client.from('assets').select('id',{head:true,count:'exact'});let out='Auth endpoint: доступен.\n';out+='Session: '+(auth.error?'ошибка — '+auth.error.message:'проверка выполнена')+'\n';out+='Таблица assets: '+(db.error?'ошибка — '+db.error.message:'доступна; строк: '+(db.count??'не определено'))+'\n';out+='\nПроверка завершена. Это не проверка всей RLS-матрицы и не подтверждение production-готовности.';$('status').textContent=out;$('status').className='status '+(db.error?'bad':'ok')}catch(e){$('status').textContent='Не удалось подключиться: '+e.message;$('status').className='status bad'}};
+load();
+</script></body></html>
