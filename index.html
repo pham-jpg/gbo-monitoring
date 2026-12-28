@@ -1424,6 +1424,7 @@ function v3D(el) {
         </button>
         <button class="three-btn" id="btnSurfaceOnly" title="Переключить поверхность и деревья" aria-label="Поверхность"><span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span></button>
         <button class="three-btn" id="btnUndergroundOnly" title="Подземная система отдельно" aria-label="Подземный режим"><span style="font-size:11px;font-weight:700">3D</span></button>
+        <button class="three-btn" id="btnLayers" title="Управление слоями модели" aria-label="Слои"><span style="font-size:11px;font-weight:700">СЛОИ</span></button>
         <button class="three-btn" id="btnWireframe" title="Каркасный режим" aria-label="Каркас">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
         </button>
@@ -1849,6 +1850,23 @@ function init3DScene(type, preview) {
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
   const contextButton=document.getElementById('btnContextScene');
   if(contextButton)contextButton.addEventListener('click',()=>{contextVisible=!contextVisible;contextGroup.visible=contextVisible;contextButton.textContent=contextVisible?'Скрыть инженерный контекст':'Показать инженерный контекст';});
+  const layerButton=document.getElementById('btnLayers');
+  let layerPanel=null;
+  if(layerButton){
+    layerPanel=document.createElement('div');
+    layerPanel.style.cssText='position:absolute;right:72px;top:72px;z-index:12;width:230px;padding:12px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.96);color:#e6eaed;font:12px sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+    layerPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Слои 3D-модели</div>';
+    const layerRows=[['Поверхность, здания и деревья',surfaceObjects],['Подземная сеть и коллектор',contextGroup.children.filter(o=>!surfaceObjects.includes(o))]];
+    layerRows.forEach(([label,objects],idx)=>{
+      const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:9px 0;cursor:pointer';
+      const check=document.createElement('input');check.type='checkbox';check.checked=true;check.style.accentColor='#3A9FE8';
+      const textNode=document.createElement('span');textNode.textContent=label;row.append(check,textNode);layerPanel.appendChild(row);
+      check.addEventListener('change',()=>objects.forEach(o=>o.visible=check.checked));
+    });
+    const note=document.createElement('div');note.style.cssText='opacity:.68;margin-top:8px;line-height:1.4';note.textContent='Управление видимостью групп объектов. Схематическая инженерная визуализация.';layerPanel.appendChild(note);
+    container.appendChild(layerPanel);
+    layerButton.addEventListener('click',()=>{layerPanel.style.display=layerPanel.style.display==='none'?'block':'none';});
+  }
   const undergroundButton=document.getElementById('btnUndergroundOnly');
   let undergroundFocus=false;
   if(undergroundButton)undergroundButton.addEventListener('click',()=>{
