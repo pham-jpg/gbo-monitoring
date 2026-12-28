@@ -1764,6 +1764,25 @@ function init3DScene(type, preview) {
   // Semi-transparent geological cutaway keeps underground drainage visible instead of hiding it behind opaque ground.
   const subgrade = new THREE.Mesh(new THREE.BoxGeometry(34,1.15,27),mat(0x6B4E35,0.95,0.02,0.34));
   subgrade.position.set(0,-3.18,0); subgrade.receiveShadow=true; subgrade.renderOrder=2; addSurface(subgrade);
+  // Layered cutaway soil strata with visible front-section bands for depth reading.
+  const strataGroup=new THREE.Group();
+  const strataDefs=[
+    {name:'Грунт · верхний слой',y:-1.78,h:0.38,color:0x5D714A},
+    {name:'Песчано-гравийная подушка',y:-2.22,h:0.48,color:0xB49A70},
+    {name:'Уплотнённый грунт',y:-2.82,h:0.66,color:0x8B6B4C},
+    {name:'Глубокий несущий слой',y:-3.62,h:0.92,color:0x624A38}
+  ];
+  strataDefs.forEach((s,i)=>{
+    const layer=new THREE.Mesh(new THREE.BoxGeometry(34,s.h,27),mat(s.color,0.98,0.01));
+    layer.position.set(0,s.y,0);layer.receiveShadow=true;layer.renderOrder=10+i;addSurface(layer);
+    const frontBand=new THREE.Mesh(new THREE.BoxGeometry(34,s.h,0.16),mat(s.color,0.96,0.01));
+    frontBand.position.set(0,s.y,13.58);frontBand.renderOrder=15+i;addSurface(frontBand);
+    const edgeLine=new THREE.Mesh(new THREE.BoxGeometry(34,0.045,0.2),mat(0xD6C6A7,0.7));
+    edgeLine.position.set(0,s.y+s.h/2,13.68);addSurface(edgeLine);
+  });
+  const excavation=new THREE.Mesh(new THREE.BoxGeometry(12,2.4,8),new THREE.MeshStandardMaterial({color:0x342B25,roughness:1,transparent:true,opacity:0.22,depthWrite:false}));
+  excavation.position.set(0,-3.1,0);excavation.renderOrder=20;contextGroup.add(excavation);
+  const layerTag=document.createElement('div');layerTag.style.cssText='position:absolute;left:16px;bottom:16px;z-index:5;padding:8px 11px;border:1px solid rgba(58,159,232,.4);border-radius:8px;background:rgba(12,20,28,.88);color:#c9e8fb;font:11px sans-serif;pointer-events:none';layerTag.textContent='Разрез грунта · слои условные · глубины не по исполнительной съёмке';container.appendChild(layerTag);
   const sandLayer = new THREE.Mesh(new THREE.BoxGeometry(34,0.52,27),mat(0xB49A70,0.95,0.02,0.3));
   sandLayer.position.set(0,-2.36,0); sandLayer.renderOrder=3; addSurface(sandLayer);
   const turf = new THREE.Mesh(new THREE.BoxGeometry(34,0.2,27),mat(0x3B6847,0.95,0.01,0.42));
