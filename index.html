@@ -1501,7 +1501,7 @@ function init3DScene(type, preview) {
 
   const CW = container.clientWidth || (preview && preview.w) || 1224, CH = container.clientHeight || (preview && preview.h) || 494;
   const camera = new THREE.PerspectiveCamera(45, CW / CH, 0.1, 1000);
-  camera.position.set(15, 10, 18);
+  camera.position.set(15, 7.5, 18);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(CW, CH);
@@ -1515,6 +1515,8 @@ function init3DScene(type, preview) {
   renderer.domElement.setAttribute('aria-label', '3D-сцена: стрелки — вращение, Ctrl/Shift + стрелки — сдвиг');
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, -3.35, 0);
+  camera.lookAt(controls.target);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
@@ -1543,12 +1545,12 @@ function init3DScene(type, preview) {
     new THREE.MeshStandardMaterial({ color: 0x111518, roughness: 0.9, metalness: 0.1 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -3.2;
+  floor.position.y = -8.2;
   floor.receiveShadow = true;
   scene.add(floor);
 
   const gridHelper = new THREE.GridHelper(100, 80, 0x2B333A, 0x171D22);
-  gridHelper.position.y = -3.19;
+  gridHelper.position.y = -8.19;
   scene.add(gridHelper);
 
   const modelGroup = new THREE.Group();
@@ -1683,6 +1685,8 @@ function init3DScene(type, preview) {
     modelGroup.add(waterFlow);
   }
 
+  // Place the sewer/drainage assets below the finished ground level. Access covers stay at grade.
+  modelGroup.position.y = type === 'gutter' ? -1.4 : -5.8;
   scene.add(modelGroup);
 
   // Interactive engineering inspection: schematic meshes open an informational card.
@@ -1728,15 +1732,25 @@ function init3DScene(type, preview) {
 
   // Optional stylized engineering context; not surveyed/BIM geometry.
   const contextGroup = new THREE.Group();
-  const mat = (color, roughness=0.85, metalness=0.02) => new THREE.MeshStandardMaterial({color, roughness, metalness});
+  const mat = (color, roughness=0.85, metalness=0.02, opacity=1) => new THREE.MeshStandardMaterial({color, roughness, metalness, transparent:opacity<1, opacity, depthWrite:opacity>=1});
   const road = new THREE.Mesh(new THREE.BoxGeometry(15,0.42,24),mat(0x252B31,0.96));
   road.position.set(-11,-1.85,0); road.receiveShadow=true; contextGroup.add(road);
   const roadBase = new THREE.Mesh(new THREE.BoxGeometry(15.6,0.62,24.5),mat(0x626B73));
   roadBase.position.set(-11,-2.36,0); roadBase.receiveShadow=true; contextGroup.add(roadBase);
-  const subgrade = new THREE.Mesh(new THREE.BoxGeometry(34,1.15,27),mat(0x6B4E35));
-  subgrade.position.set(0,-3.18,0); subgrade.receiveShadow=true; contextGroup.add(subgrade);
-  const sandLayer = new THREE.Mesh(new THREE.BoxGeometry(34,0.52,27),mat(0xB49A70));
-  sandLayer.position.set(0,-2.36,0); contextGroup.add(sandLayer);
+  // Semi-transparent geological cutaway keeps underground drainage visible instead of hiding it behind opaque ground.
+  const subgrade = new THREE.Mesh(new THREE.BoxGeometry(34,1.15,27),mat(0x6B4E35,0.95,0.02,0.34));
+  subgrade.position.set(0,-3.18,0); subgrade.receiveShadow=true; subgrade.renderOrder=2; contextGroup.add(subgrade);
+  const sandLayer = new THREE.Mesh(new THREE.BoxGeometry(34,0.52,27),mat(0xB49A70,0.95,0.02,0.3));
+  sandLayer.position.set(0,-2.36,0); sandLayer.renderOrder=3; contextGroup.add(sandLayer);
+  const turf = new THREE.Mesh(new THREE.BoxGeometry(34,0.2,27),mat(0x3B6847,0.95,0.01,0.42));
+  turf.position.set(0,-1.52,0); turf.receiveShadow=true; turf.renderOrder=4; contextGroup.add(turf);
+  // Exposed front soil face with several strata gives the viewer a clear below-ground reference.
+  [[0x654A35,1.1,-4.05],[0x9A7951,0.75,-3.12],[0xB8A17B,0.55,-2.47],[0x425C3D,0.22,-1.82]].forEach(([color,h,y],i)=>{
+    const band=new THREE.Mesh(new THREE.BoxGeometry(34,h,0.22),mat(color,0.98,0.01,0.52));
+    band.position.set(0,y,13.55); band.renderOrder=5+i; contextGroup.add(band);
+  });
+  const cutawayEdge=new THREE.Mesh(new THREE.BoxGeometry(34,4.4,0.12),mat(0xD6B98A,0.9,0.01,0.35));
+  cutawayEdge.position.set(0,-3.55,13.72); contextGroup.add(cutawayEdge);
   [-8,-4,0,4,8].forEach(z=>{const seam=new THREE.Mesh(new THREE.BoxGeometry(14,0.035,0.08),mat(0xE4D9A5));seam.position.set(-11,-1.61,z);contextGroup.add(seam);});
   const curb = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.75,24),mat(0xAAB2B8));
   curb.position.set(-3.1,-1.62,0); curb.castShadow=true; contextGroup.add(curb);
@@ -1803,7 +1817,7 @@ function init3DScene(type, preview) {
   };
 
   document.getElementById('btnResetCam').onclick = () => {
-    controls.reset(); camera.position.set(15, 10, 18);
+    controls.reset(); camera.position.set(15, 7.5, 18); controls.target.set(0,-3.35,0); camera.lookAt(controls.target);
   };
 
   let time = 0;
