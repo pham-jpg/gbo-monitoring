@@ -51,3 +51,13 @@ The schema intentionally does not seed demo PINs, users, or fake facility record
 - The schema now creates the matching `profiles` row automatically through a reviewed database trigger and assigns the `pending` role. Never accept a client-supplied role during sign-up.
 - Every new profile starts with the least-privileged `pending` role. A trusted manager/admin workflow must approve the account and assign a working role before access to operational records is granted.
 - Manager creation and role assignment should be performed by a trusted administrator process. Test login, profile provisioning, email verification, and role access before integrating the static frontend.
+
+## Manager approval workflow
+1. Apply `manager-approval.sql` after the base schema and audit triggers.
+2. Create the first trusted manager account through Supabase Auth.
+3. In the Supabase SQL Editor (project-owner context), set that account's profile role to `manager` using its Auth UUID. This bootstrap is intentionally not exposed to the client.
+4. Sign in as the manager and use `listProfilesForManager()` to list accounts.
+5. Call `setUserRole(userId, 'inspector' | 'contractor' | 'manager')`; the database RPC checks the caller's manager role and disallows self-promotion.
+6. Verify a pending user cannot read facilities/inspections/defects, and verify non-managers cannot list profiles or invoke role assignment.
+
+The approval helpers are API-layer groundwork only; the current `index.html` still has its demo role/PIN UI and is not yet wired to Supabase. Do not treat the browser PIN dialog as production access control.
