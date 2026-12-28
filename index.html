@@ -1412,7 +1412,7 @@ function v3D(el) {
           <h3 id="modelTitle" style="color:#fff">Ливневый коллектор с арматурой</h3>
           <span class="muted small" id="modelDesc" aria-live="polite">Главный магистральный трубопровод с запорной арматурой и колодцем</span>
         </div>
-        <div class="pill warn" style="pointer-events:auto" title="Типовая схема без привязки к BIM и датчикам">Схема 3D · не цифровой двойник</div>
+        <div class="pill warn" style="pointer-events:auto" title="Типовая схема без привязки к BIM и датчикам">Инженерная визуализация · типовая модель</div>
       </div>
 
       <div class="three-overlay">
@@ -1428,6 +1428,16 @@ function v3D(el) {
       </div>
 
       <div id="3d-container" role="group" aria-label="Интерактивная 3D-модель. Фокус на сцене и стрелки клавиатуры — вращение, описание модели выше" style="width:100%;height:calc(100vh - 250px);height:calc(100dvh - 250px);min-height:480px"><div class="empty">Загрузка 3D…</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);background:var(--surface)">
+        <button class="btn sm" id="btnContextScene" type="button">Показать инженерный контекст</button>
+        <button class="btn sm" id="btnFlowView" type="button">Режим потока воды</button>
+        <span class="muted small" style="align-self:center">Слои дороги · грунт · водоотвод · визуальные маркеры</span>
+      </div>
+      <div style="padding:16px;background:var(--surface);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+        <div class="kpi"><div class="muted small">Геометрия</div><b>Типовая инженерная схема</b><div class="muted small">Без привязки к исполнительной BIM-модели</div></div>
+        <div class="kpi"><div class="muted small">Гидравлика</div><b>Визуальный поток</b><div class="muted small">Не является расчётом пропускной способности</div></div>
+        <div class="kpi"><div class="muted small">Контекст</div><b>Дорога и грунт</b><div class="muted small">Схематические конструктивные слои</div></div>
+      </div>
 
       <div style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(22,27,31,.85);backdrop-filter:blur(8px);padding:8px 20px;border-radius:30px;font-size:.8rem;color:var(--ink);pointer-events:none;display:flex;gap:18px;border:1px solid rgba(255,255,255,.12)">
         <span>🖱️ <b>ЛКМ:</b> Вращение</span>
@@ -1661,6 +1671,32 @@ function init3DScene(type, preview) {
   }
 
   scene.add(modelGroup);
+
+  // Optional stylized engineering context; not surveyed/BIM geometry.
+  const contextGroup = new THREE.Group();
+  const mat = (color, roughness=0.85, metalness=0.02) => new THREE.MeshStandardMaterial({color, roughness, metalness});
+  const road = new THREE.Mesh(new THREE.BoxGeometry(15,0.42,24),mat(0x252B31,0.96));
+  road.position.set(-11,-1.85,0); road.receiveShadow=true; contextGroup.add(road);
+  const roadBase = new THREE.Mesh(new THREE.BoxGeometry(15.6,0.62,24.5),mat(0x626B73));
+  roadBase.position.set(-11,-2.36,0); roadBase.receiveShadow=true; contextGroup.add(roadBase);
+  const subgrade = new THREE.Mesh(new THREE.BoxGeometry(34,1.15,27),mat(0x6B4E35));
+  subgrade.position.set(0,-3.18,0); subgrade.receiveShadow=true; contextGroup.add(subgrade);
+  const sandLayer = new THREE.Mesh(new THREE.BoxGeometry(34,0.52,27),mat(0xB49A70));
+  sandLayer.position.set(0,-2.36,0); contextGroup.add(sandLayer);
+  [-8,-4,0,4,8].forEach(z=>{const seam=new THREE.Mesh(new THREE.BoxGeometry(14,0.035,0.08),mat(0xE4D9A5));seam.position.set(-11,-1.61,z);contextGroup.add(seam);});
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.75,24),mat(0xAAB2B8));
+  curb.position.set(-3.1,-1.62,0); curb.castShadow=true; contextGroup.add(curb);
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(0.24,20,16),new THREE.MeshStandardMaterial({color:0xF5BF1F,emissive:0x604300,roughness:0.3}));
+  marker.position.set(7,2.4,4); contextGroup.add(marker);
+  const markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.2,12),mat(0xF5BF1F,0.35,0.35));
+  markerStem.position.set(7,1.25,4); contextGroup.add(markerStem);
+  [-10,-2,6,12].forEach((z,idx)=>{const x=idx%2===0?13:15;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,10),mat(0x60442F));trunk.position.set(x,-1.5,z);contextGroup.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),mat(0x294B38));crown.position.set(x,0.15,z);crown.scale.set(1,1.15,1);crown.castShadow=true;contextGroup.add(crown);});
+  scene.add(contextGroup);
+  let contextVisible=true,flowVisible=true;
+  const contextButton=document.getElementById('btnContextScene');
+  if(contextButton)contextButton.addEventListener('click',()=>{contextVisible=!contextVisible;contextGroup.visible=contextVisible;contextButton.textContent=contextVisible?'Скрыть инженерный контекст':'Показать инженерный контекст';});
+  const flowButton=document.getElementById('btnFlowView');
+  if(flowButton)flowButton.addEventListener('click',()=>{flowVisible=!flowVisible;if(particlesMesh)particlesMesh.visible=flowVisible;flowButton.textContent=flowVisible?'Скрыть поток воды':'Режим потока воды';});
   if (preview) {
     const mk = new THREE.Mesh(new THREE.SphereGeometry(0.42,24,16), new THREE.MeshStandardMaterial({color:0xF0585D,emissive:0x5A0808}));
     mk.position.set(type==='treatment'?2.5:type==='gutter'?0.2:2, type==='gutter'?-0.85:type==='well'?-1.5:0.2, type==='well'?0.2:type==='gutter'?1:2.6);
