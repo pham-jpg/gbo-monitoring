@@ -2391,7 +2391,13 @@ function renderMarkers(list) {
         { className: 'custom-tooltip', direction: 'top', offset: [0, -10], opacity: 1 }
       );
       const openDs=S.defects.filter(d=>d.workId===w.id&&d.status==='open');
-      if(AppState.showDefectPins&&openDs.length){L.circle([w.lat,w.lng],{radius:45,color:openDs.some(d=>d.sev==='high')?'#F0585D':'#EE9433',weight:2,fillOpacity:.10}).addTo(AppState.markers).bindTooltip(`Открытые дефекты: ${openDs.length} (точка объекта, не точная координата дефекта)`);}
+      let linkedOrders=[];
+      try{linkedOrders=JSON.parse(localStorage.getItem('gbo_maintenance_orders_v1')||'[]').filter(o=>String(o.asset||'').startsWith(w.id)&&o.status!=='Закрыта');}catch(e){}
+      if(AppState.showDefectPins&&(openDs.length||linkedOrders.length)){
+        const high=openDs.some(d=>d.sev==='high')||linkedOrders.some(o=>['Критический','Высокий'].includes(o.priority));
+        L.circle([w.lat,w.lng],{radius:openDs.length?45:65,color:high?'#F0585D':'#EE9433',weight:2,fillOpacity:.10}).addTo(AppState.markers)
+        .bindTooltip('Открытые дефекты: '+openDs.length+' · Активные наряды: '+linkedOrders.length+' (символ на точке объекта, не точная координата дефекта)');
+      }
       marker.on('click', e => {
         L.DomEvent.stopPropagation(e);
         L.DomEvent.preventDefault(e);
