@@ -93,3 +93,26 @@ export async function reportDefect(defect) {
   if (error) throw error;
   return data;
 }
+
+/** Manager-only: list accounts for approval. RLS rejects non-manager callers. */
+export async function listProfilesForManager() {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, display_name, role, organization, created_at')
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Manager-only RPC. The database validates the caller's role and blocks self-promotion. */
+export async function setUserRole(targetUserId, role) {
+  if (!['inspector', 'contractor', 'manager'].includes(role)) {
+    throw new Error('Unsupported approved role');
+  }
+  const { data, error } = await supabase.rpc('manager_set_user_role', {
+    target_user_id: targetUserId,
+    new_role: role
+  });
+  if (error) throw error;
+  return data;
+}
