@@ -5,18 +5,51 @@
 
 create extension if not exists pgcrypto;
 
-create type public.app_role as enum ('inspector', 'contractor', 'manager');
+create type public.app_role as enum ('pending', 'inspector', 'contractor', 'manager');
 create type public.defect_severity as enum ('low', 'medium', 'high', 'critical');
 create type public.defect_status as enum ('open', 'assigned', 'in_progress', 'resolved', 'accepted');
 
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  display_name text not null,
-  role public.app_role not null default 'inspector',
+  display_name text not null default 'New user',
+  role public.app_role not null default 'pending',
   organization text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+
+-- Provision a least-privilege profile for every new Auth account.
+-- The client cannot choose a role; managers must promote users through a trusted workflow.
+create or replace function public.provision_auth_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  name_value text;
+begin
+  name_value := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''),
+    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    'New user'
+  );
+
+  insert into public.profiles (id, display_name, role)
+  values (new.id, name_value, 'pending')
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$;
+
+revoke all on function public.provision_auth_profile() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_created_profile on auth.users;
+create trigger on_auth_user_created_profile
+  after insert on auth.users
+  for each row execute function public.provision_auth_profile();
 
 create table public.facilities (
   id uuid primary key default gen_random_uuid(),
