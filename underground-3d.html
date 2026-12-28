@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подземная 3D-схема ГБО | GBO Monitoring</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+:root{--bg:#0e1215;--panel:#171d22;--panel2:#202830;--ink:#e7edf1;--muted:#91a0aa;--line:#303b44;--yellow:#f5bf1f;--blue:#48b9ef;--green:#70c98c;--soil:#76533a;--soil2:#9b7450}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 60% 0,#1d2931 0,var(--bg) 55%);color:var(--ink);font:14px/1.5 'Golos Text',sans-serif}.wrap{max-width:1450px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{font:600 1rem Unbounded}.brand small{display:block;color:var(--muted);font:12px 'Golos Text';margin-top:5px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:9px 13px;cursor:pointer;text-decoration:none}.btn.active,.btn.primary{background:var(--yellow);color:#161a1c;border-color:var(--yellow);font-weight:700}h1{font:600 clamp(1.5rem,3vw,2.4rem) Unbounded;margin:24px 0 10px}.lead{color:var(--muted);max-width:900px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.scene{border:1px solid var(--line);background:#12191e;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px #0005}.scene-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;background:#1a2228;border-bottom:1px solid var(--line)}.scene-head span{color:var(--muted);font-size:12px}.drawing{width:100%;display:block;min-height:300px}.legend{display:flex;gap:18px;flex-wrap:wrap;padding:13px 18px;background:#171e23;border-top:1px solid var(--line);color:var(--muted);font-size:12px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px}.card h3{margin:0 0 7px;font-size:1rem}.card p{margin:0;color:var(--muted);font-size:.86rem}.caption{font-size:12px;color:var(--muted);padding:10px 0}.surface-off .surface{opacity:.08;transition:opacity .25s}.surface-off .groundline{opacity:.2}.pipes-off .pipegroup{opacity:.08}.labels-off .labels{opacity:0}.scene svg .surface,.scene svg .pipegroup,.scene svg .labels{transition:opacity .25s}.foot{color:var(--muted);border-top:1px solid var(--line);padding-top:15px;font-size:12px}
+@media(max-width:700px){.wrap{padding:12px}.drawing{min-height:220px}.scene-head{padding:10px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">GBO MONITORING<small>Инженерная визуализация · подземные коммуникации</small></div><div><a class="btn" href="./index.html">← Главная</a> <a class="btn" href="./engineering-center.html">Инженерный центр</a></div></header>
+<h1>Подземная инфраструктура · 3D-разрез</h1>
+<p class="lead">Объёмная инженерная схема показывает городскую поверхность сверху и систему ГБО под землёй: дождеприёмник, смотровой колодец, коллектор и трубопроводы. Поверхность можно визуально скрыть, чтобы изучать подземную сеть.</p>
+<div class="toolbar"><button class="btn active" id="surfaceBtn">Поверхность: видна</button><button class="btn active" id="pipesBtn">Сеть: видна</button><button class="btn active" id="labelsBtn">Подписи: видны</button><button class="btn" id="resetBtn">Сброс вида</button></div>
+<section class="scene" id="scene"><div class="scene-head"><strong>Схема городской территории и подземного коллектора</strong><span>Концептуальная 3D-модель · не исполнительная геодезическая схема</span></div>
+<svg class="drawing" viewBox="0 0 1200 650" role="img" aria-label="Трёхмерный разрез: деревья, здания и дорога на поверхности; ниже грунт, дождеприёмник, смотровой колодец и трубы коллектора">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#142a3b"/><stop offset="1" stop-color="#243b45"/></linearGradient>
+<linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#76563b"/><stop offset="1" stop-color="#3d3029"/></linearGradient>
+<linearGradient id="pipe" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a8d7e5"/><stop offset=".45" stop-color="#477f94"/><stop offset="1" stop-color="#244453"/></linearGradient>
+<linearGradient id="water"><stop stop-color="#4cc6f4"/><stop offset="1" stop-color="#1983b7"/></linearGradient>
+<pattern id="strata" width="70" height="38" patternUnits="userSpaceOnUse"><path d="M0 10 Q18 3 35 11 T70 10 M8 29l13-3m27 6l12-4" fill="none" stroke="#c49a6c" stroke-opacity=".22" stroke-width="2"/></pattern>
+<filter id="shadow"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000" flood-opacity=".35"/></filter>
+</defs>
+<rect width="1200" height="650" fill="url(#sky)"/>
+<!-- distant skyline -->
+<g class="surface" opacity=".35" fill="#6b8793"><rect x="40" y="140" width="95" height="120"/><rect x="150" y="105" width="75" height="155"/><rect x="245" y="165" width="120" height="95"/><rect x="890" y="120" width="100" height="140"/><rect x="1010" y="155" width="145" height="105"/></g>
+<!-- cutaway soil body -->
+<path d="M0 260 L1200 260 L1200 650 L0 650Z" fill="url(#soil)"/><path d="M0 260 L1200 260 L1200 650 L0 650Z" fill="url(#strata)"/>
+<path d="M0 390 Q200 365 390 390 T780 385 T1200 390 L1200 650 L0 650Z" fill="#5b4232" opacity=".55"/>
+<path d="M0 510 Q230 485 460 515 T920 510 T1200 515 L1200 650 L0 650Z" fill="#45362e" opacity=".6"/>
+<!-- underground perspective service lines -->
+<g class="pipegroup" filter="url(#shadow)">
+<path d="M95 470 L355 470 L600 520 L1090 520" fill="none" stroke="#20333d" stroke-width="70" stroke-linecap="round"/>
+<path d="M95 470 L355 470 L600 520 L1090 520" fill="none" stroke="url(#pipe)" stroke-width="56" stroke-linecap="round"/>
+<path d="M95 470 L355 470 L600 520 L1090 520" fill="none" stroke="url(#water)" stroke-width="17" stroke-linecap="round" opacity=".85"/>
+<path d="M420 340 L420 470 M820 340 L820 520" stroke="#34434a" stroke-width="44"/>
+<path d="M420 340 L420 470 M820 340 L820 520" stroke="#8ba6b0" stroke-width="30"/>
+<path d="M420 340 L420 470 M820 340 L820 520" stroke="#42b9e8" stroke-width="8" opacity=".8"/>
+<!-- chamber bodies -->
+<path d="M380 300 L460 300 L460 460 L380 460Z" fill="#2b3940" stroke="#a3b6be" stroke-width="5"/>
+<path d="M390 320 L450 320 L450 450 L390 450Z" fill="#263e4a"/>
+<path d="M780 300 L860 300 L860 510 L780 510Z" fill="#2b3940" stroke="#a3b6be" stroke-width="5"/>
+<path d="M790 320 L850 320 L850 500 L790 500Z" fill="#263e4a"/>
+<ellipse cx="420" cy="300" rx="50" ry="17" fill="#647b85" stroke="#b6c4ca" stroke-width="4"/><ellipse cx="820" cy="300" rx="50" ry="17" fill="#647b85" stroke="#b6c4ca" stroke-width="4"/>
+<!-- manhole top access -->
+<path d="M395 257 L445 257 L445 290 L395 290Z" fill="#59666b" stroke="#c2cbd0" stroke-width="3"/><ellipse cx="420" cy="257" rx="31" ry="10" fill="#9ca9ad" stroke="#d4dce0" stroke-width="3"/>
+<path d="M795 257 L845 257 L845 290 L795 290Z" fill="#59666b" stroke="#c2cbd0" stroke-width="3"/><ellipse cx="820" cy="257" rx="31" ry="10" fill="#9ca9ad" stroke="#d4dce0" stroke-width="3"/>
+</g>
+<!-- ground surface, road, curb -->
+<g class="surface"><path d="M0 260 L1200 260 L1200 290 L0 290Z" fill="#47764b"/><path d="M0 290 L1200 290 L1200 345 L0 345Z" fill="#313b42"/><path d="M0 318 L1200 318" stroke="#d8cfa2" stroke-width="3" stroke-dasharray="30 24" opacity=".75"/><path d="M0 345 L1200 345 L1200 365 L0 365Z" fill="#65736d"/>
+<!-- grass and shrubs -->
+<g fill="#4d985b"><path d="M40 260l12-35 8 35 12-27 6 27z"/><path d="M1040 260l10-31 9 31 12-24 8 24z"/><circle cx="700" cy="245" r="20"/><circle cx="725" cy="250" r="24"/><circle cx="746" cy="243" r="18"/></g>
+<!-- trees -->
+<g filter="url(#shadow)"><path d="M180 260v-70" stroke="#73513a" stroke-width="17"/><circle cx="180" cy="170" r="52" fill="#3c8550"/><circle cx="145" cy="183" r="35" fill="#4c9a5d"/><circle cx="208" cy="188" r="34" fill="#2f7042"/><path d="M965 260v-74" stroke="#73513a" stroke-width="16"/><circle cx="965" cy="165" r="48" fill="#3c8550"/><circle cx="930" cy="181" r="32" fill="#4c9a5d"/><circle cx="995" cy="185" r="31" fill="#2f7042"/></g>
+<!-- buildings -->
+<g filter="url(#shadow)"><path d="M500 260V155L570 120L640 155V260Z" fill="#738b9b"/><path d="M570 120V260H640V155Z" fill="#526c7c"/><g fill="#b9d8e6"><rect x="515" y="175" width="20" height="22"/><rect x="545" y="175" width="20" height="22"/><rect x="575" y="175" width="20" height="22"/><rect x="605" y="175" width="20" height="22"/><rect x="515" y="210" width="20" height="22"/><rect x="545" y="210" width="20" height="22"/><rect x="575" y="210" width="20" height="22"/><rect x="605" y="210" width="20" height="22"/></g><path d="M680 260V180L730 150L780 180V260Z" fill="#879ca5"/><path d="M730 150V260H780V180Z" fill="#5d7784"/><g fill="#c6e2eb"><rect x="692" y="195" width="15" height="20"/><rect x="714" y="195" width="15" height="20"/><rect x="737" y="195" width="15" height="20"/><rect x="759" y="195" width="15" height="20"/></g></g>
+<!-- drain inlet and vertical connection -->
+<g class="pipegroup"><rect x="300" y="250" width="50" height="18" rx="4" fill="#a5b1b5" stroke="#e1e6e8" stroke-width="3"/><path d="M325 268V420" stroke="#6e909f" stroke-width="24"/><path d="M325 268V420" stroke="#2aa9dc" stroke-width="7"/><rect x="290" y="250" width="70" height="10" fill="#b6c0c4"/></g>
+<!-- labels/callouts -->
+<g class="labels" font-family="IBM Plex Mono" font-size="17" fill="#eaf4f8">
+<g><path d="M180 215L180 280L100 300" fill="none" stroke="#b9d2dd" stroke-dasharray="5 5"/><rect x="35" y="295" width="170" height="34" rx="7" fill="#14232d" stroke="#507080"/><text x="48" y="317">Деревья / поверхность</text></g>
+<g><path d="M325 400L260 420" stroke="#b9d2dd" stroke-dasharray="5 5"/><rect x="95" y="410" width="170" height="34" rx="7" fill="#14232d" stroke="#507080"/><text x="108" y="432">Дождеприёмник</text></g>
+<g><path d="M420 335L500 375" stroke="#b9d2dd" stroke-dasharray="5 5"/><rect x="500" y="360" width="220" height="34" rx="7" fill="#14232d" stroke="#507080"/><text x="513" y="382">Смотровой колодец</text></g>
+<g><path d="M690 520L700 570" stroke="#b9d2dd" stroke-dasharray="5 5"/><rect x="610" y="570" width="210" height="34" rx="7" fill="#14232d" stroke="#507080"/><text x="623" y="592">Подземный коллектор</text></g>
+<g><path d="M820 420L920 430" stroke="#b9d2dd" stroke-dasharray="5 5"/><rect x="920" y="412" width="220" height="34" rx="7" fill="#14232d" stroke="#507080"/><text x="933" y="434">Камера / доступ</text></g>
+</g>
+<!-- depth scale -->
+<g class="labels" font-family="IBM Plex Mono" font-size="13" fill="#c9d6dc"><path d="M1150 290V610M1142 290h16M1142 390h16M1142 490h16M1142 610h16" stroke="#c9d6dc" stroke-width="2"/><text x="1120" y="282">0 м</text><text x="1115" y="382">−2 м</text><text x="1115" y="482">−4 м</text><text x="1115" y="602">−6 м</text></g>
+</svg><div class="legend"><span><i class="dot" style="background:#4d985b"></i>Городская поверхность</span><span><i class="dot" style="background:#76533a"></i>Слои грунта</span><span><i class="dot" style="background:#48b9ef"></i>Поток / трубопровод</span><span><i class="dot" style="background:#a8d7e5"></i>Колодцы и камеры</span></div></section>
+<div class="cards"><article class="card"><h3>01 · Поверхность</h3><p>Деревья, здания, дорога и зелёная зона размещены над коммуникациями, чтобы показать реальную городскую взаимосвязь.</p></article><article class="card"><h3>02 · Смотровой колодец</h3><p>Камера находится ниже уровня земли, соединена с трубопроводом и имеет вертикальный доступ через люк.</p></article><article class="card"><h3>03 · Коллектор</h3><p>Подземная линия показана в разрезе грунта. Цветной внутренний слой условно обозначает поток воды.</p></article><article class="card"><h3>04 · Контроль глубины</h3><p>Шкала глубины помогает визуально оценивать расположение элементов по вертикали. Значения схематические.</p></article></div>
+<p class="caption">Важно: это иллюстративная инженерная визуализация для интерфейса. Геометрия, глубины и конструктивные размеры условны и не заменяют рабочую документацию.</p>
+<footer class="foot">GBO Monitoring · Underground infrastructure visualizer</footer>
+</main>
+<script>
+const scene=document.getElementById('scene'),sb=document.getElementById('surfaceBtn'),pb=document.getElementById('pipesBtn'),lb=document.getElementById('labelsBtn');
+function toggle(btn,cls,onText,offText){const active=btn.classList.toggle('active');scene.classList.toggle(cls,!active);btn.textContent=active?onText:offText}
+sb.onclick=()=>toggle(sb,'surface-off','Поверхность: видна','Поверхность: скрыта');pb.onclick=()=>toggle(pb,'pipes-off','Сеть: видна','Сеть: скрыта');lb.onclick=()=>toggle(lb,'labels-off','Подписи: видны','Подписи: скрыты');
+document.getElementById('resetBtn').onclick=()=>{scene.classList.remove('surface-off','pipes-off','labels-off');sb.classList.add('active');pb.classList.add('active');lb.classList.add('active');sb.textContent='Поверхность: видна';pb.textContent='Сеть: видна';lb.textContent='Подписи: видны'};
+</script></body></html>
