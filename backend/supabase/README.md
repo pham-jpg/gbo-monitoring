@@ -44,3 +44,9 @@ The schema intentionally does not seed demo PINs, users, or fake facility record
 - The current trigger stores before/after row JSON. Review data minimization and retention requirements before production; consider excluding photo URLs or other sensitive columns if the schema grows.
 - Verify `auth.uid()` is populated for normal authenticated requests and define how trusted admin/service operations are attributed.
 - This migration is a starting point and must be tested in a disposable Supabase project before production.
+
+## Auth profile bootstrap
+- Supabase Auth sign-up may require email confirmation depending on project settings. Do not assume a session exists immediately after sign-up.
+- Create the matching `profiles` row via a reviewed database trigger or trusted server/Edge Function. Never accept a client-supplied role during sign-up.
+- Default every newly provisioned profile to the least-privileged role (`inspector` only if approved by the project owner; otherwise keep pending/unassigned and require manager approval). The current schema enum has no pending role, so extend it before enabling self-service sign-up.
+- Manager creation and role assignment should be performed by a trusted administrator process. Test login, profile provisioning, email verification, and role access before integrating the static frontend.
