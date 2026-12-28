@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>GBO Monitoring | Shared Data Preview</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263750;--text:#e7eef8;--muted:#91a4bd;--accent:#52c7a6;--warn:#f0bb62;--red:#ed7d86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b43 0,#0b1220 55%);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;color:var(--text);min-height:100vh}
+main{max-width:1180px;margin:0 auto;padding:30px 20px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#52c7a6,#2d7fbd);display:grid;place-items:center;font-weight:900;color:#06131b}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase}.brand h1{font-size:22px;margin:2px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:320px 1fr;gap:18px}.panel{background:rgba(18,29,48,.94);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 12px 32px #0002}.panel h2{margin:0 0 6px;font-size:18px}.sub{color:var(--muted);font-size:13px;margin:0 0 18px}label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}input{width:100%;padding:11px 12px;background:#0b1424;border:1px solid #2b3d56;border-radius:9px;color:var(--text);font:inherit}button,.link{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:#082019;font-weight:700;cursor:pointer;font:inherit;text-decoration:none}button.secondary{background:#23344b;color:var(--text);border:1px solid #31445e}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.message{margin-top:13px;padding:11px 12px;border-radius:9px;background:#0b1424;color:var(--muted);font-size:13px;white-space:pre-wrap}.message.error{color:var(--red)}.message.success{color:var(--accent)}.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}.kpi{padding:14px;background:#0b1424;border:1px solid var(--line);border-radius:11px}.kpi small{display:block;color:var(--muted)}.kpi strong{font-size:24px}.tablewrap{overflow:auto;margin:12px 0 20px}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);padding:10px;border-bottom:1px solid var(--line)}td{padding:10px;border-bottom:1px solid #1e2d42;vertical-align:top}.empty{padding:22px;text-align:center;color:var(--muted)}.note{border-left:3px solid var(--warn);padding:10px 12px;background:#201e1a;color:#c9b99b;font-size:12px;margin-top:16px}.foot{color:var(--muted);font-size:12px;margin:20px 2px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}main{padding:18px 12px}.panel{padding:17px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand"><div class="mark">G</div><div><div class="eyebrow">Infrastructure Quality Platform</div><h1>Shared Project Data</h1></div></div><div class="pill" id="modePill">CHECKING BACKEND…</div></header>
+<div class="grid">
+<section class="panel">
+<h2>Workspace authentication</h2><p class="sub">Sign in to view project records filtered by your approved account role and database RLS.</p>
+<form id="authForm"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required><label for="password">Password</label><input id="password" type="password" minlength="8" autocomplete="current-password" required><div class="actions"><button id="loginBtn" type="submit">Sign in</button><button type="button" class="secondary" id="logoutBtn">Sign out</button></div></form>
+<div id="authMsg" class="message" aria-live="polite">Checking Supabase configuration…</div>
+<div class="note">This preview reads shared Supabase records. The main index dashboard still runs in local-demo mode; this page does not silently replace its demo login.</div>
+<div class="actions"><a class="link" href="../../index.html">← Main engineering dashboard</a><a class="link" href="./admin.html">Account / role console</a></div>
+</section>
+<section class="panel">
+<h2>Shared infrastructure data</h2><p class="sub">Facilities, inspection history, and reported defects returned by the authenticated adapter.</p>
+<div class="kpis"><div class="kpi"><small>Facilities</small><strong id="facilityCount">—</strong></div><div class="kpi"><small>Inspections</small><strong id="inspectionCount">—</strong></div><div class="kpi"><small>Defects</small><strong id="defectCount">—</strong></div></div>
+<div id="profileLine" class="message">Sign in to load shared records.</div>
+<h3>Facilities</h3><div class="tablewrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Status</th><th>Progress</th></tr></thead><tbody id="facilities"><tr><td colspan="5" class="empty">Not loaded</td></tr></tbody></table></div>
+<h3>Recent inspections</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Facility</th><th>Stage</th><th>Quality</th><th>Acceptance</th></tr></thead><tbody id="inspections"><tr><td colspan="5" class="empty">Not loaded</td></tr></tbody></table></div>
+<h3>Reported defects</h3><div class="tablewrap"><table><thead><tr><th>Title</th><th>Facility</th><th>Severity</th><th>Status</th><th>Due</th></tr></thead><tbody id="defects"><tr><td colspan="5" class="empty">Not loaded</td></tr></tbody></table></div>
+</section></div><p class="foot">GBO Monitoring · Supabase data bridge preview · RLS remains the authorization boundary.</p>
+</main>
+<script type="module">
+import { GBO_SUPABASE_CONFIGURED } from './config.js';
+import { signInWithEmail, signOut, getCurrentProfile } from './client.js';
+import { loadDashboardData } from './gbo-data-adapter.js';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function message(id,text,type=''){const e=$(id);e.textContent=text;e.className='message '+type}
+function rows(id,data,cols){$(id).innerHTML=data.length?data.map(item=>'<tr>'+cols.map(c=>'<td>'+esc(c(item))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'" class="empty">No records visible to this account.</td></tr>'}
+function emptyTables(){for(const id of ['facilities','inspections','defects'])$(id).innerHTML='<tr><td colspan="5" class="empty">Not loaded</td></tr>'}
+async function refresh(){try{const p=await getCurrentProfile();if(!p){message('profileLine','No active session. Sign in to load records.');return}if(p.role==='pending'){message('profileLine','Account is pending approval. A manager must assign an operational role before project data is available.','error');return}const d=await loadDashboardData();$('facilityCount').textContent=d.facilities.length;$('inspectionCount').textContent=d.inspections.length;$('defectCount').textContent=d.defects.length;message('profileLine','Signed in as '+p.display_name+' · role: '+p.role+' · loaded '+new Date(d.loadedAt).toLocaleString(),'success');
+rows('facilities',d.facilities,[x=>x.code,x=>x.name,x=>x.facility_type,x=>x.status,x=>Number(x.progress_percent||0)+'%']);
+const facilityNames=Object.fromEntries(d.facilities.map(x=>[x.id,x.code+' — '+x.name]));
+rows('inspections',d.inspections.slice(0,30),[x=>new Date(x.inspection_date).toLocaleDateString(),x=>facilityNames[x.facility_id]||x.facility_id,x=>x.stage,x=>x.quality_score==null?'—':x.quality_score+'%',x=>x.acceptance_state]);
+rows('defects',d.defects.slice(0,30),[x=>x.title,x=>facilityNames[x.facility_id]||x.facility_id,x=>x.severity,x=>x.status,x=>x.due_date||'—']);
+}catch(e){message('profileLine','Unable to load shared data: '+(e.message||e),'error')}}
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;try{await signInWithEmail($('email').value.trim(),$('password').value);message('authMsg','Sign-in succeeded. Loading RLS-filtered project data…','success');await refresh()}catch(err){message('authMsg',err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
+$('logoutBtn').addEventListener('click',async()=>{try{await signOut();message('authMsg','Signed out.');$('profileLine').textContent='Signed out.';emptyTables();$('facilityCount').textContent=$('inspectionCount').textContent=$('defectCount').textContent='—'}catch(e){message('authMsg',e.message,'error')}});
+if(GBO_SUPABASE_CONFIGURED){$('modePill').textContent='SUPABASE CONFIGURED';message('authMsg','Backend configured. Sign in with an approved project account.','success')}else{$('modePill').textContent='BACKEND NOT CONFIGURED';message('authMsg','Preview ready, but no live database connection yet. Add the project URL and public anon/publishable key in backend/supabase/config.js, then apply and test the documented SQL migrations.','error');$('loginBtn').disabled=true}
+</script>
+</body></html>
