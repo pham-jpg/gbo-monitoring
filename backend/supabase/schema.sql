@@ -87,6 +87,15 @@ create index defects_facility_status_idx on public.defects(facility_id, status);
 create index defects_severity_idx on public.defects(severity);
 create index audit_events_time_idx on public.audit_events(occurred_at desc);
 
+-- Explicit privileges: RLS policies are not a substitute for SQL grants.
+revoke all on public.profiles, public.facilities, public.inspections, public.defects, public.audit_events from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update on public.facilities to authenticated;
+grant select, insert, update on public.inspections to authenticated;
+grant select, insert, update on public.defects to authenticated;
+grant select on public.audit_events to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.facilities enable row level security;
 alter table public.inspections enable row level security;
