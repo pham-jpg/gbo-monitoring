@@ -473,8 +473,9 @@ body:has(.splash:not(.off)) .wrap{visibility:hidden}
 
 /* ========== КОНФИГУРАЦИЯ И ЛЕНИВАЯ ЗАГРУЗКА БИБЛИОТЕК ========== */
 const CONFIG = Object.freeze({
-  DEMO_MODE: true,   // false — скрывает подсказку с демо-PIN
-  API_BASE: null     // например '/api' — тогда роли проверяются сервером, а не в браузере
+  DEMO_MODE: true,
+  API_BASE: null,
+  SUPABASE_MODE: true
 });
 const prefersReduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -809,6 +810,71 @@ const Store = {
   }
 };
 const S = Store.load();
+/* ========== OPTIONAL SUPABASE DATA MODE ========== */
+const GBOCloud = (() => {
+  let adapter = null, configured = false, profile = null, remoteFacilities = [], remoteInspections = [], remoteDefects = [];
+  let active = false, error = '';
+  async function loadAdapter() {
+    if (adapter) return adapter;
+    adapter = await import('./backend/supabase/gbo-data-adapter.js');
+    const status = adapter.backendStatus();
+    configured = !!status.configured;
+    if (!configured) throw new Error(status.message);
+    return adapter;
+  }
+  async function connect() {
+    try {
+      const a = await loadAdapter();
+      profile = await a.getCurrentProfile?.();
+      if (!profile) throw new Error('Войдите через Supabase на странице Shared Data Preview.');
+      const data = await a.loadDashboardData();
+      remoteFacilities = data.facilities || [];
+      remoteInspections = data.inspections || [];
+      remoteDefects = data.defects || [];
+      active = true; error = '';
+      return true;
+    } catch (e) { active = false; error = e.message || String(e); return false; }
+  }
+  function status() { return { configured, active, error, profile, count: remoteFacilities.length, inspections: remoteInspections.length, defects: remoteDefects.length }; }
+  function works() {
+    return remoteFacilities.map(f => ({
+      id: f.code || f.id, cloudId:f.id, name:f.name, road:f.address || '—', okrug:'—',
+      type:f.facility_type, contractor:f.contractor_org || '—', start:'', end:'',
+      lat:f.latitude, lng:f.longitude, crit:null, history:[], note:'',
+      status:f.status, progress:f.progress_percent, source:'supabase',
+      acceptanceRecords:[], facts:[]
+    }));
+  }
+  function defects() {
+    const ids = new Map(remoteFacilities.map(f=>[f.id,f.code || f.id]));
+    return remoteDefects.map(d=>({id:d.id,workId:ids.get(d.facility_id)||d.facility_id,text:d.title+(d.description?' — '+d.description:''),sev:d.severity==='critical'||d.severity==='high'?'high':'mid',due:d.due_date||'',status:d.status==='closed'||d.status==='verified'?'verified':d.status==='fixed'?'fixed':'open',created:d.created_at,source:'supabase'}));
+  }
+  async function addDefect(d) {
+    const a=await loadAdapter(); const facility=remoteFacilities.find(f=>(f.code||f.id)===d.workId);
+    if(!facility) throw new Error('Выберите объект из общей базы.');
+    await a.addDefect({facility_id:facility.id,title:d.text,description:d.text,severity:d.sev==='high'?'high':'medium',status:'open',due_date:d.due});
+    return connect();
+  }
+  async function addFacility(f) {
+    const a=await loadAdapter();
+    await a.addFacility({code:f.id,name:f.name,facility_type:f.type,address:f.road,latitude:f.lat,longitude:f.lng,status:'planned',progress_percent:0,contractor_org:f.contractor});
+    return connect();
+  }
+
+    const a=await loadAdapter(); const facility=remoteFacilities.find(f=>(f.code||f.id)===d.workId);
+    if(!facility) throw new Error('Выберите объект из общей базы.');
+    await a.addDefect({facility_id:facility.id,title:d.text,description:d.text,severity:d.sev==='high'?'high':'medium',status:'open',due_date:d.due});
+    return connect();
+  }
+  async function addFacility(f) {
+    const a=await loadAdapter();
+    await a.addFacility({code:f.id,name:f.name,facility_type:f.type,address:f.road,latitude:f.lat,longitude:f.lng,status:'planned',progress_percent:0,contractor_org:f.contractor});
+    return connect();
+  }
+  function disconnect(){active=false;profile=null;remoteFacilities=[];remoteInspections=[];remoteDefects=[];error='';}
+  return {connect,disconnect,status,works,defects,addDefect,addFacility};
+})();
+
 // Реальный проект по открытому источнику (mos.ru, 04.06.2025). Неопубликованные данные не заполнены.
 if (!S.works.some(w => w.id === 'ГБО-007')) {
   S.works.push({ id:'ГБО-007', name:'Очистное сооружение поверхностного стока «Филька»', road:'район Фили-Давыдково (метка приблизительная)', okrug:'ЗАО', type:'ЛОС', contractor:'не указан в источнике', start:'', end:'', lat:55.7335, lng:37.4700, crit:null, history:[],
@@ -1059,7 +1125,14 @@ function go(tab) {
     dash: vDash, model3d: v3D, map: vMap, objects: vWorks,
     accept: vAccept, defects: vDefects, contractors: vContractors, report: vReport
   };
-  (views[tab] || vDash)(el);
+  if (GBOCloud.status().active && ['dash','objects','defects','report'].includes(tab)) {
+    const backupWorks=S.works, backupDefects=S.defects;
+    S.works=GBOCloud.works(); S.defects=GBOCloud.defects();
+    try { (views[tab] || vDash)(el); } finally { S.works=backupWorks; S.defects=backupDefects; }
+    const banner=document.createElement('div'); banner.className='panel'; banner.setAttribute('role','status');
+    banner.innerHTML='<b>☁️ Supabase shared data</b><div class="small muted">Read mode · RLS-filtered · '+GBOCloud.status().count+' facilities, '+GBOCloud.status().inspections+' inspections, '+GBOCloud.status().defects+' defects</div>';
+    el.prepend(banner);
+  } else (views[tab] || vDash)(el);
   addTools(tab, el);
   scopeBanner(el, tab);
   updateDefectsBadge();
@@ -3254,6 +3327,12 @@ function openWorkSheet(id) {
 
 /* ========== ДОБАВЛЕНИЕ ОБЪЕКТОВ, ЗАМЕЧАНИЙ И ИМПОРТ КОПИИ ========== */
 function addTools(tab, el) {
+  if (GBOCloud.status().active && tab === 'objects') {
+    const cloudBtn=document.createElement('button');cloudBtn.className='btn primary no-print';cloudBtn.textContent='＋ Add shared facility';cloudBtn.onclick=async()=>{const name=prompt('Facility name');if(!name)return;const code=prompt('Unique facility code');if(!code)return;const type=prompt('Facility type','stormwater drain')||'stormwater drain';try{await GBOCloud.addFacility({id:code,name,type,road:'',lat:null,lng:null,contractor:''});toast('Shared facility added');go('objects')}catch(e){toast('Backend error: '+e.message)}};el.prepend(cloudBtn);
+  }
+  if (GBOCloud.status().active && tab === 'defects') {
+    const cloudBtn=document.createElement('button');cloudBtn.className='btn primary no-print';cloudBtn.textContent='＋ Report shared defect';cloudBtn.onclick=async()=>{const workId=prompt('Facility code');if(!workId)return;const text=prompt('Defect description');if(!text)return;const sev=prompt('Severity: mid or high','mid')||'mid';const due=prompt('Due date YYYY-MM-DD','');try{await GBOCloud.addDefect({workId,text,sev,due});toast('Shared defect reported');go('defects')}catch(e){toast('Backend error: '+e.message)}};el.prepend(cloudBtn);
+  }
   if (AppState.role !== 'inspector') return;
   const map = { objects: ['➕ Добавить объект', newWorkForm], defects: ['➕ Добавить замечание', newDefectForm], report: ['⬆️ Восстановить из JSON', importJson] };
   if (!map[tab]) return;
@@ -3903,6 +3982,16 @@ function initApp() {
     if (n) { e.preventDefault(); n.focus(); n.click(); }
   });
   AuthManager.restore();
+  if (CONFIG.SUPABASE_MODE) {
+    const top=document.querySelector('.top-actions');
+    if(top){
+      const b=document.createElement('a');b.className='btn sm';b.href='./backend/supabase/shared-dashboard.html';b.textContent='☁️ Supabase shared data';b.title='Sign in to Supabase and load shared records';top.prepend(b);
+    }
+    const bar=document.createElement('div');bar.className='panel no-print';bar.id='cloudStatus';bar.innerHTML='<b>☁️ Shared backend</b><div class="small muted">Optional cloud data mode · demo/local storage remains unchanged until an approved Supabase account connects.</div><div class="toolbar" style="margin-top:10px"><button class="btn sm" id="cloudConnect">Load shared data</button><button class="btn sm" id="cloudDisconnect">Return to local demo</button><span class="small muted" id="cloudMsg" role="status">Not connected</span></div>';
+    const nav=document.querySelector('.navwrap');if(nav)nav.after(bar);
+    document.getElementById('cloudConnect').addEventListener('click',async()=>{const btn=document.getElementById('cloudConnect');btn.disabled=true;const ok=await GBOCloud.connect();btn.disabled=false;const st=GBOCloud.status();document.getElementById('cloudMsg').textContent=ok?'Connected as '+(st.profile.display_name||st.profile.role)+' · '+st.count+' facilities':st.error;document.getElementById('cloudMsg').style.color=ok?'var(--ok)':'var(--warn)';if(ok)go(AppState.currentTab);});
+    document.getElementById('cloudDisconnect').addEventListener('click',()=>{GBOCloud.disconnect?.();go(AppState.currentTab);document.getElementById('cloudMsg').textContent='Local demo mode';});
+  }
 
   // Защищённая смена роли через PIN-код
   $('#roleSelect').addEventListener('change', e => {

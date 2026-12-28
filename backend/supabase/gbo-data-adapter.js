@@ -55,7 +55,23 @@ export async function addInspection(inspection) {
 }
 export async function addDefect(defect) {
   requireConfigured();
-  return reportDefect(defect);
+  const profile = await getCurrentProfile();
+  if (!profile) throw new Error('Authentication required');
+  if (!['inspector','manager','contractor'].includes(profile.role)) throw new Error('Defect reporting requires an approved operational role.');
+  const payload = {
+    facility_id: defect.facility_id,
+    inspection_id: defect.inspection_id ?? null,
+    title: String(defect.title ?? '').trim().slice(0,160),
+    description: String(defect.description ?? '').trim().slice(0,1200),
+    severity: ['low','medium','high','critical'].includes(defect.severity) ? defect.severity : 'medium',
+    status: 'open',
+    assigned_to: defect.assigned_to ?? null,
+    location_note: String(defect.location_note ?? '').trim().slice(0,300) || null,
+    due_date: defect.due_date || null,
+    reported_by: profile.id
+  };
+  if (!payload.facility_id || !payload.title) throw new Error('Facility and defect title are required.');
+  return reportDefect(payload);
 }
 export async function getFacilityDetails(facilityId) {
   requireConfigured();
