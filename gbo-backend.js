@@ -63,13 +63,8 @@
     const {data,error}=await client.from('inspections').insert(payload).select().single();
     if(error)throw error;return data;
   };
-  const render = () => {
-    let box=document.getElementById('gbo-backend-status');
-    if(!box){box=document.createElement('aside');box.id='gbo-backend-status';box.setAttribute('role','status');box.setAttribute('aria-live','polite');box.style.cssText='position:fixed;right:12px;bottom:12px;z-index:99999;max-width:min(360px,calc(100vw - 24px));padding:12px 14px;border:1px solid #35424b;border-radius:12px;background:#111b23;color:#dce7ef;font:13px/1.5 system-ui;box-shadow:0 6px 24px #0006';document.body.appendChild(box);}
-    const msg=!state.configured?'Backend: не настроен · demo/local данные':state.user?'Backend: подключён · пользователь авторизован':'Backend: конфигурация найдена · проверка соединения';
-    box.innerHTML='<strong>'+msg+'</strong><div style="opacity:.8;margin-top:3px">'+(state.error?String(state.error).replace(/[<>]/g,''): 'Существующие формы пока используют локальные/демо данные.')+'</div><button id="gbo-backend-check" type="button" style="margin-top:7px;padding:5px 9px;border-radius:6px;border:1px solid #52616c;background:#25323b;color:#fff;cursor:pointer">Проверить</button>';
-    box.querySelector('#gbo-backend-check').onclick=check;
-  };
+  // Keep backend status in the developer API instead of a fixed overlay that covers the 3D model.
+  const render = () => {};
   window.GBOBackend={readConfig,getClient,check,signIn,signOut,listAssets,createInspection,state};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 })();
