@@ -1683,6 +1683,64 @@ function init3DScene(type, preview) {
     modelGroup.add(waterFlow);
   }
 
+  // Correct the collector's elevation: all pipes and the inspection shaft are below grade,
+  // with only the access cover visible at the roadway surface (y = 0).
+  if (type === 'collector') {
+    modelGroup.position.y = -4.3;
+    floor.position.y = -7.45;
+    gridHelper.position.y = -7.44;
+
+    const soil = new THREE.Mesh(
+      new THREE.BoxGeometry(22, 7.2, 10),
+      new THREE.MeshStandardMaterial({ color: 0x79563A, roughness: 1, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
+    );
+    soil.position.set(0, -3.65, 0);
+    soil.receiveShadow = true;
+    scene.add(soil);
+
+    // Subsurface strata shown as translucent engineering cutaway bands.
+    [-1.4, -3.1, -5.0].forEach((y, i) => {
+      const band = new THREE.Mesh(
+        new THREE.BoxGeometry(21.8, 0.07, 9.8),
+        new THREE.MeshStandardMaterial({ color: [0xB28A61, 0x8B6749, 0x6B4E38][i], transparent: true, opacity: 0.38, roughness: 1 })
+      );
+      band.position.y = y;
+      scene.add(band);
+    });
+
+    const asphalt = new THREE.MeshStandardMaterial({ color: 0x252B30, roughness: 0.92 });
+    // Road surface is split around the access cover so the shaft remains visible in the cutaway.
+    const roadLeft = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.22, 8.5), asphalt);
+    roadLeft.position.set(-10.25, 0.12, 0); roadLeft.receiveShadow = true; scene.add(roadLeft);
+    const roadRight = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.22, 8.5), asphalt);
+    roadRight.position.set(5.25, 0.12, 0); roadRight.receiveShadow = true; scene.add(roadRight);
+
+    const roadMark = new THREE.MeshStandardMaterial({ color: 0xD6D9D5, roughness: 0.7 });
+    [-10.2, -7.5, -4.8, -2.1, 0.6, 3.3, 6.0, 8.7].forEach(x => {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.025, 0.12), roadMark);
+      dash.position.set(x, 0.245, 0); scene.add(dash);
+    });
+
+    const cover = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.05, 2.05, 0.18, 48),
+      new THREE.MeshStandardMaterial({ color: 0x68717A, metalness: 0.78, roughness: 0.34 })
+    );
+    cover.position.set(-4, 0.18, 0); cover.castShadow = true; scene.add(cover);
+    const coverRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.08, 0.09, 12, 48),
+      new THREE.MeshStandardMaterial({ color: 0xA6ADB4, metalness: 0.8, roughness: 0.3 })
+    );
+    coverRing.position.set(-4, 0.28, 0); coverRing.rotation.x = Math.PI / 2; scene.add(coverRing);
+
+    // Simple surface context: verge, tree and inspection marker above the underground asset.
+    const verge = new THREE.Mesh(new THREE.BoxGeometry(5, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x35513B, roughness: 1 }));
+    verge.position.set(13.5, -0.02, 0); scene.add(verge);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0x6B4931, roughness: 1 }));
+    trunk.position.set(13.2, 1.05, 3.2); scene.add(trunk);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.35, 3.0, 16), new THREE.MeshStandardMaterial({ color: 0x3D7549, roughness: 1 }));
+    crown.position.set(13.2, 3.1, 3.2); crown.castShadow = true; scene.add(crown);
+  }
+
   scene.add(modelGroup);
 
   // Interactive engineering inspection: schematic meshes open an informational card.
