@@ -1860,13 +1860,13 @@ function init3DScene(type, preview) {
   ponding.position.set(5,-4.55,1);ponding.scale.y=0.12;contextGroup.add(ponding);
   const scenarioPanel=document.createElement('div');
   scenarioPanel.style.cssText='position:absolute;right:16px;bottom:16px;z-index:6;width:min(290px,calc(100% - 32px));padding:12px 14px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.94);color:#e6eaed;font:12px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
-  scenarioPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Сценарий засорения сети</div><label for="gboBlockageRange" style="display:flex;justify-content:space-between;gap:8px"><span>Условная блокировка</span><b id="gboBlockageValue">0%</b></label><input id="gboBlockageRange" type="range" min="0" max="100" step="5" value="0" style="width:100%;accent-color:#3A9FE8;margin:8px 0"><div id="gboBlockageStatus" role="status" style="color:#6FD79A">Поток свободный · визуальный сценарий</div><div style="opacity:.72;margin-top:5px">Не гидравлический расчёт. Показатель условный.</div>';
+  scenarioPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Сценарий засорения сети</div><label for="gboBlockageRange" style="display:flex;justify-content:space-between;gap:8px"><span>Условная блокировка</span><b id="gboBlockageValue">0%</b></label><input id="gboBlockageRange" type="range" min="0" max="100" step="5" value="0" aria-valuetext="0 процентов блокировки" style="width:100%;accent-color:#3A9FE8;margin:8px 0"><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" id="gboBlockageDown" class="btn sm">−10%</button><button type="button" id="gboBlockageUp" class="btn sm">+10%</button><button type="button" id="gboBlockageMax" class="btn sm">100%</button><button type="button" id="gboBlockageReset" class="btn sm">Сброс 0%</button></div><div id="gboBlockageStatus" role="status" aria-live="polite" style="color:#6FD79A">Поток свободный · визуальный сценарий</div><div style="opacity:.72;margin-top:5px">Не гидравлический расчёт. Показатель условный.</div>';
   container.appendChild(scenarioPanel);
   const blockageRange=scenarioPanel.querySelector('#gboBlockageRange');
   const blockageValue=scenarioPanel.querySelector('#gboBlockageValue');
   const blockageStatus=scenarioPanel.querySelector('#gboBlockageStatus');
-  blockageRange.addEventListener('input',()=>{
-    blockagePercent=Number(blockageRange.value);
+  const updateBlockage=()=>{
+    blockagePercent=Number(blockageRange.value); blockageRange.setAttribute('aria-valuetext',blockagePercent+' процентов блокировки');
     blockageValue.textContent=blockagePercent+'%';
     ponding.scale.y=0.12+(blockagePercent/100)*2.1;
     ponding.position.y=-5.0+ponding.scale.y*0.5;
@@ -1874,7 +1874,12 @@ function init3DScene(type, preview) {
     if(blockagePercent>=75){blockageStatus.textContent='Высокий риск подпора · проверить засор';blockageStatus.style.color='#FF8B8F';}
     else if(blockagePercent>=35){blockageStatus.textContent='Снижение потока · возможен подпор';blockageStatus.style.color='#F0A04B';}
     else {blockageStatus.textContent=blockagePercent?'Частичное ограничение · поток замедлен':'Поток свободный · визуальный сценарий';blockageStatus.style.color='#6FD79A';}
-  });
+  };
+  blockageRange.addEventListener('input',updateBlockage);
+  scenarioPanel.querySelector('#gboBlockageDown').onclick=()=>{blockageRange.value=Math.max(0,Number(blockageRange.value)-10);updateBlockage();};
+  scenarioPanel.querySelector('#gboBlockageUp').onclick=()=>{blockageRange.value=Math.min(100,Number(blockageRange.value)+10);updateBlockage();};
+  scenarioPanel.querySelector('#gboBlockageMax').onclick=()=>{blockageRange.value=100;updateBlockage();};
+  scenarioPanel.querySelector('#gboBlockageReset').onclick=()=>{blockageRange.value=0;updateBlockage();};
   const networkLabel=document.createElement('div');
   networkLabel.textContent='Сеть: магистраль · боковые ветви · узлы осмотра · условный поток';
   networkLabel.style.cssText='position:absolute;left:16px;bottom:54px;z-index:5;padding:8px 12px;border:1px solid #3A9FE8;border-radius:8px;background:rgba(12,24,34,.9);color:#9DD8FF;font:12px sans-serif;pointer-events:none;max-width:90%';
