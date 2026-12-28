@@ -1966,12 +1966,8 @@ function init3DScene(type, preview) {
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
   const contextButton=document.getElementById('btnContextScene');
   if(contextButton)contextButton.addEventListener('click',()=>{contextVisible=!contextVisible;contextGroup.visible=contextVisible;contextButton.textContent=contextVisible?'Скрыть инженерный контекст':'Показать инженерный контекст';});
-  // Layer toggles are independent, so each asset class can be inspected separately.
-  const engineeringLayers=document.createElement('div');
-  engineeringLayers.style.cssText='position:absolute;right:16px;top:76px;z-index:7;width:min(250px,calc(100% - 32px));padding:12px;border:1px solid rgba(58,159,232,.5);border-radius:10px;background:rgba(12,20,28,.94);color:#e6eaed;font:12px sans-serif';
-  engineeringLayers.innerHTML='<b style="display:block;color:#9DD8FF;margin-bottom:8px">Слои инженерной сети</b>'+[['pipesGroup','Трубопроводы'],['chambersGroup','Колодцы и камеры'],['collectorGroup','Коллектор и узлы']].map(([id,label])=>'<label style="display:flex;align-items:center;gap:8px;margin:7px 0;cursor:pointer"><input type="checkbox" checked data-layer="'+id+'">'+label+'</label>').join('')+'<div style="opacity:.65;font-size:10px;margin-top:8px">Схематичная модель · не исполнительная BIM-съёмка</div>';
-  container.appendChild(engineeringLayers);
-  engineeringLayers.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const group=({pipesGroup:pipesGroup,chambersGroup:chambersGroup,collectorGroup:collectorGroup})[input.dataset.layer];group.visible=input.checked;}));
+  // Removed the always-visible engineering layer panel because it obstructed the 3D model.
+  // Layer visibility remains available through the compact, optional 3D layer control.
   const layerButton=document.getElementById('btnLayers');
   let layerPanel=null;
   if(layerButton){
