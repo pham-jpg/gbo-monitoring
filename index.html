@@ -1744,6 +1744,36 @@ function init3DScene(type, preview) {
   sandLayer.position.set(0,-2.36,0); sandLayer.renderOrder=3; contextGroup.add(sandLayer);
   const turf = new THREE.Mesh(new THREE.BoxGeometry(34,0.2,27),mat(0x3B6847,0.95,0.01,0.42));
   turf.position.set(0,-1.52,0); turf.receiveShadow=true; turf.renderOrder=4; contextGroup.add(turf);
+  // Connected underground drainage network: trunk, branch lines, junctions and inspection chambers.
+  // This is a conceptual engineering visualization, not surveyed/as-built geometry.
+  const pipeMat = new THREE.MeshStandardMaterial({color:0x586B7A,metalness:0.38,roughness:0.42});
+  const pipeInnerMat = new THREE.MeshStandardMaterial({color:0x087FC8,emissive:0x034C88,emissiveIntensity:0.28,roughness:0.18});
+  const addPipe = (a,b,r=0.62,material=pipeMat) => {
+    const start=new THREE.Vector3(...a), end=new THREE.Vector3(...b), delta=end.clone().sub(start);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),24),material);
+    mesh.position.copy(start.clone().add(end).multiplyScalar(0.5));
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    mesh.castShadow=true;mesh.receiveShadow=true;contextGroup.add(mesh);return mesh;
+  };
+  addPipe([-1,-5.25,1],[5,-5.25,1],0.72);
+  addPipe([5,-5.25,1],[10,-5.25,-3],0.72);
+  addPipe([-6,-4.55,-4],[-1,-5.25,1],0.46);
+  addPipe([1,-4.7,7],[5,-5.25,1],0.46);
+  addPipe([10,-5.25,-3],[14,-5.25,-3],0.72);
+  // Blue inner channel visualizes water moving through the network.
+  addPipe([-1,-5.03,1],[5,-5.03,1],0.32,pipeInnerMat);
+  addPipe([5,-5.03,1],[10,-5.03,-3],0.32,pipeInnerMat);
+  const junctionMat=new THREE.MeshStandardMaterial({color:0x697984,metalness:0.25,roughness:0.55});
+  [[-1,-5.25,1],[5,-5.25,1],[10,-5.25,-3]].forEach(([x,y,z])=>{
+    const j=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,2.1,24),junctionMat);
+    j.position.set(x,y+0.9,z);j.castShadow=true;contextGroup.add(j);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1.08,0.12,12,24),pipeMat);
+    rim.rotation.x=Math.PI/2;rim.position.set(x,y+1.95,z);contextGroup.add(rim);
+  });
+  const networkLabel=document.createElement('div');
+  networkLabel.textContent='Сеть: магистраль · боковые ветви · узлы осмотра · условный поток';
+  networkLabel.style.cssText='position:absolute;left:16px;bottom:54px;z-index:5;padding:8px 12px;border:1px solid #3A9FE8;border-radius:8px;background:rgba(12,24,34,.9);color:#9DD8FF;font:12px sans-serif;pointer-events:none;max-width:90%';
+  container.appendChild(networkLabel);
   // Exposed front soil face with several strata gives the viewer a clear below-ground reference.
   [[0x654A35,1.1,-4.05],[0x9A7951,0.75,-3.12],[0xB8A17B,0.55,-2.47],[0x425C3D,0.22,-1.82]].forEach(([color,h,y],i)=>{
     const band=new THREE.Mesh(new THREE.BoxGeometry(34,h,0.22),mat(color,0.98,0.01,0.52));
@@ -1827,8 +1857,10 @@ function init3DScene(type, preview) {
     controls.update();
     if(particlesMesh){
       const pos = particlesMesh.geometry.attributes.position.array;
+      // Flow animation follows the conceptual pipe direction; wrap particles smoothly.
       for(let i=0; i<pos.length; i+=3){
-        pos[i] -= 0.05;
+        pos[i] -= 0.075;
+        pos[i+1] += Math.sin(time + i * 0.01) * 0.0015;
         if(pos[i] < -7) pos[i] = 7;
       }
       particlesMesh.geometry.attributes.position.needsUpdate = true;
