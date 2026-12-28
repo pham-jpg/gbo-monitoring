@@ -1789,6 +1789,10 @@ function init3DScene(type, preview) {
   turf.position.set(0,-1.52,0); turf.receiveShadow=true; turf.renderOrder=4; addSurface(turf);
   // Connected underground drainage network: trunk, branch lines, junctions and inspection chambers.
   // This is a conceptual engineering visualization, not surveyed/as-built geometry.
+  // Independent engineering layers: pipes, inspection chambers, and collector outlet.
+  const pipesGroup=new THREE.Group();pipesGroup.name='ПОДЗЕМНЫЕ ТРУБОПРОВОДЫ';
+  const chambersGroup=new THREE.Group();chambersGroup.name='КАМЕРЫ И КОЛОДЦЫ';
+  const collectorGroup=new THREE.Group();collectorGroup.name='МАГИСТРАЛЬНЫЙ КОЛЛЕКТОР';
   const pipeMat = new THREE.MeshStandardMaterial({color:0x586B7A,metalness:0.38,roughness:0.42});
   const pipeInnerMat = new THREE.MeshStandardMaterial({color:0x087FC8,emissive:0x034C88,emissiveIntensity:0.28,roughness:0.18});
   const addPipe = (a,b,r=0.62,material=pipeMat) => {
@@ -1796,7 +1800,7 @@ function init3DScene(type, preview) {
     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),24),material);
     mesh.position.copy(start.clone().add(end).multiplyScalar(0.5));
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-    mesh.castShadow=true;mesh.receiveShadow=true;contextGroup.add(mesh);return mesh;
+    mesh.castShadow=true;mesh.receiveShadow=true;pipesGroup.add(mesh);return mesh;
   };
   addPipe([-1,-5.25,1],[5,-5.25,1],0.72);
   addPipe([5,-5.25,1],[10,-5.25,-3],0.72);
@@ -1809,9 +1813,9 @@ function init3DScene(type, preview) {
   const junctionMat=new THREE.MeshStandardMaterial({color:0x697984,metalness:0.25,roughness:0.55});
   [[-1,-5.25,1],[5,-5.25,1],[10,-5.25,-3]].forEach(([x,y,z])=>{
     const j=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,2.1,24),junctionMat);
-    j.position.set(x,y+0.9,z);j.castShadow=true;contextGroup.add(j);
+    j.position.set(x,y+0.9,z);j.castShadow=true;collectorGroup.add(j);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(1.08,0.12,12,24),pipeMat);
-    rim.rotation.x=Math.PI/2;rim.position.set(x,y+1.95,z);contextGroup.add(rim);
+    rim.rotation.x=Math.PI/2;rim.position.set(x,y+1.95,z);collectorGroup.add(rim);
   });
   // Refined manhole inspection shafts with visible cover rings, ladder hints and pipe inlets.
   const manholeMat=new THREE.MeshStandardMaterial({color:0x77838C,metalness:0.42,roughness:0.48});
@@ -1819,26 +1823,26 @@ function init3DScene(type, preview) {
   const manholePositions=[[-1,-5.25,1],[5,-5.25,1],[10,-5.25,-3]];
   manholePositions.forEach(([x,y,z],i)=>{
     const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.58,0.66,2.7,20),manholeMat);
-    shaft.position.set(x,y+2.25,z);shaft.castShadow=true;shaft.receiveShadow=true;contextGroup.add(shaft);
+    shaft.position.set(x,y+2.25,z);shaft.castShadow=true;shaft.receiveShadow=true;chambersGroup.add(shaft);
     const collar=new THREE.Mesh(new THREE.CylinderGeometry(0.76,0.76,0.22,24),manholeMat);
-    collar.position.set(x,y+3.62,z);collar.castShadow=true;contextGroup.add(collar);
+    collar.position.set(x,y+3.62,z);collar.castShadow=true;chambersGroup.add(collar);
     const cover=new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.68,0.12,24),coverMat);
-    cover.position.set(x,y+3.79,z);cover.castShadow=true;contextGroup.add(cover);
+    cover.position.set(x,y+3.79,z);cover.castShadow=true;chambersGroup.add(cover);
     const hatchLines=new THREE.Group();
     for(let k=-2;k<=2;k++){
       const rib=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.025,0.055),manholeMat);
-      rib.position.set(x,y+3.86,z+k*0.19);contextGroup.add(rib);
+      rib.position.set(x,y+3.86,z+k*0.19);chambersGroup.add(rib);
     }
     const ladder=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.8,0.42),coverMat);
-    ladder.position.set(x+0.38,y+1.55,z);contextGroup.add(ladder);
+    ladder.position.set(x+0.38,y+1.55,z);chambersGroup.add(ladder);
     const label=document.createElement('div');label.style.cssText='position:absolute;left:16px;top:16px;z-index:5;padding:6px 9px;border-radius:7px;background:rgba(12,20,28,.8);color:#c9e8fb;font:10px sans-serif;pointer-events:none';
     if(i===0){label.textContent='Колодец К-01 · схема';container.appendChild(label);}
   });
   // Collector end outlet marker and a flow-direction arrow, visually emphasizing network continuity.
   const outletRing=new THREE.Mesh(new THREE.TorusGeometry(0.82,0.13,12,28),manholeMat);
-  outletRing.rotation.x=Math.PI/2;outletRing.position.set(14,-5.25,-3);contextGroup.add(outletRing);
+  outletRing.rotation.x=Math.PI/2;outletRing.position.set(14,-5.25,-3);collectorGroup.add(outletRing);
   const flowArrow=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.85,16),pipeInnerMat);
-  flowArrow.rotation.z=-Math.PI/2;flowArrow.position.set(12.8,-5.03,-3);contextGroup.add(flowArrow);
+  flowArrow.rotation.z=-Math.PI/2;flowArrow.position.set(12.8,-5.03,-3);collectorGroup.add(flowArrow);
   // Interactive conceptual blockage scenario: changes ponding level and displayed flow status.
   let blockagePercent=0, flowSpeed=0.075;
   const pondingMat=new THREE.MeshPhysicalMaterial({color:0x168FE0,transparent:true,opacity:0.68,roughness:0.12,metalness:0.05,emissive:0x064A80});
@@ -1891,10 +1895,17 @@ function init3DScene(type, preview) {
   };
   addBuilding(11,-8,4.6,4.6,3.8,buildingMatA);
   addBuilding(15,-3,3.2,3.1,3.4,buildingMatB);
+  contextGroup.add(pipesGroup,chambersGroup,collectorGroup);
   scene.add(contextGroup);
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
   const contextButton=document.getElementById('btnContextScene');
   if(contextButton)contextButton.addEventListener('click',()=>{contextVisible=!contextVisible;contextGroup.visible=contextVisible;contextButton.textContent=contextVisible?'Скрыть инженерный контекст':'Показать инженерный контекст';});
+  // Layer toggles are independent, so each asset class can be inspected separately.
+  const engineeringLayers=document.createElement('div');
+  engineeringLayers.style.cssText='position:absolute;right:16px;top:76px;z-index:7;width:min(250px,calc(100% - 32px));padding:12px;border:1px solid rgba(58,159,232,.5);border-radius:10px;background:rgba(12,20,28,.94);color:#e6eaed;font:12px sans-serif';
+  engineeringLayers.innerHTML='<b style="display:block;color:#9DD8FF;margin-bottom:8px">Слои инженерной сети</b>'+[['pipesGroup','Трубопроводы'],['chambersGroup','Колодцы и камеры'],['collectorGroup','Коллектор и узлы']].map(([id,label])=>'<label style="display:flex;align-items:center;gap:8px;margin:7px 0;cursor:pointer"><input type="checkbox" checked data-layer="'+id+'">'+label+'</label>').join('')+'<div style="opacity:.65;font-size:10px;margin-top:8px">Схематичная модель · не исполнительная BIM-съёмка</div>';
+  container.appendChild(engineeringLayers);
+  engineeringLayers.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{const group=({pipesGroup:pipesGroup,chambersGroup:chambersGroup,collectorGroup:collectorGroup})[input.dataset.layer];group.visible=input.checked;}));
   const layerButton=document.getElementById('btnLayers');
   let layerPanel=null;
   if(layerButton){
