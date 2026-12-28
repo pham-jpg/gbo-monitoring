@@ -860,6 +860,17 @@ const GBOCloud = (() => {
     await a.addFacility({code:f.id,name:f.name,facility_type:f.type,address:f.road,latitude:f.lat,longitude:f.lng,status:'planned',progress_percent:0,contractor_org:f.contractor});
     return connect();
   }
+
+    const a=await loadAdapter(); const facility=remoteFacilities.find(f=>(f.code||f.id)===d.workId);
+    if(!facility) throw new Error('Выберите объект из общей базы.');
+    await a.addDefect({facility_id:facility.id,title:d.text,description:d.text,severity:d.sev==='high'?'high':'medium',status:'open',due_date:d.due});
+    return connect();
+  }
+  async function addFacility(f) {
+    const a=await loadAdapter();
+    await a.addFacility({code:f.id,name:f.name,facility_type:f.type,address:f.road,latitude:f.lat,longitude:f.lng,status:'planned',progress_percent:0,contractor_org:f.contractor});
+    return connect();
+  }
   function disconnect(){active=false;profile=null;remoteFacilities=[];remoteInspections=[];remoteDefects=[];error='';}
   return {connect,disconnect,status,works,defects,addDefect,addFacility};
 })();
@@ -3316,6 +3327,12 @@ function openWorkSheet(id) {
 
 /* ========== ДОБАВЛЕНИЕ ОБЪЕКТОВ, ЗАМЕЧАНИЙ И ИМПОРТ КОПИИ ========== */
 function addTools(tab, el) {
+  if (GBOCloud.status().active && tab === 'objects') {
+    const cloudBtn=document.createElement('button');cloudBtn.className='btn primary no-print';cloudBtn.textContent='＋ Add shared facility';cloudBtn.onclick=async()=>{const name=prompt('Facility name');if(!name)return;const code=prompt('Unique facility code');if(!code)return;const type=prompt('Facility type','stormwater drain')||'stormwater drain';try{await GBOCloud.addFacility({id:code,name,type,road:'',lat:null,lng:null,contractor:''});toast('Shared facility added');go('objects')}catch(e){toast('Backend error: '+e.message)}};el.prepend(cloudBtn);
+  }
+  if (GBOCloud.status().active && tab === 'defects') {
+    const cloudBtn=document.createElement('button');cloudBtn.className='btn primary no-print';cloudBtn.textContent='＋ Report shared defect';cloudBtn.onclick=async()=>{const workId=prompt('Facility code');if(!workId)return;const text=prompt('Defect description');if(!text)return;const sev=prompt('Severity: mid or high','mid')||'mid';const due=prompt('Due date YYYY-MM-DD','');try{await GBOCloud.addDefect({workId,text,sev,due});toast('Shared defect reported');go('defects')}catch(e){toast('Backend error: '+e.message)}};el.prepend(cloudBtn);
+  }
   if (AppState.role !== 'inspector') return;
   const map = { objects: ['➕ Добавить объект', newWorkForm], defects: ['➕ Добавить замечание', newDefectForm], report: ['⬆️ Восстановить из JSON', importJson] };
   if (!map[tab]) return;
