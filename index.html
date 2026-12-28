@@ -2449,15 +2449,31 @@ function renderMarkers(list) {
         L.circle([w.lat,w.lng],{radius:openDs.length?45:65,color:high?'#F0585D':'#EE9433',weight:2,fillOpacity:.10}).addTo(AppState.markers)
         .bindTooltip('Открытые дефекты: '+openDs.length+' · Активные наряды: '+linkedOrders.length+' (символ на точке объекта, не точная координата дефекта)');
       }
+      marker.bindPopup(`
+        <div style="font-family:'Golos Text',sans-serif;min-width:220px;color:#182027">
+          <strong>${esc(w.id)} · ${esc(w.name)}</strong>
+          <div style="margin:6px 0">Оценка качества: ${s==null?'ожидает приёмки':s+'/100'}</div>
+          <div>Открытые замечания: ${openDs.length}</div>
+          <div>Активные наряды: ${linkedOrders.length}</div>
+          <div style="font-size:11px;color:#59636d;margin:6px 0">Сводка объекта. Данные нарядов читаются из локального хранилища браузера.</div>
+          <button type="button" class="btn sm primary" data-open-work="${esc(w.id)}">Открыть карточку объекта</button>
+          <button type="button" class="btn sm" data-open-3d="${esc(w.id)}">Перейти к 3D-модели</button>
+        </div>`,{maxWidth:300});
       marker.on('click', e => {
         L.DomEvent.stopPropagation(e);
         L.DomEvent.preventDefault(e);
-        openWorkSheet(w.id);
       });
     });
   }
 }
 
+// Popup actions: select asset record or open the 3D model tab.
+document.addEventListener('click',event=>{
+  const workBtn=event.target.closest('[data-open-work]');
+  if(workBtn){const id=workBtn.getAttribute('data-open-work');if(id){if(AppState.map)AppState.map.closePopup();openWorkSheet(id);}}
+  const modelBtn=event.target.closest('[data-open-3d]');
+  if(modelBtn){const id=modelBtn.getAttribute('data-open-3d');if(id){if(AppState.map)AppState.map.closePopup();const tab=document.querySelector('[data-tab="model3d"]')||document.querySelector('[data-tab="3d"]');if(tab)tab.click();else if(typeof navigateToTab==='function')navigateToTab('model3d');const select=document.getElementById('modelSelector');if(select){const type=id.includes('GBO-03')?'well':id.includes('GBO-04')?'treatment':id.includes('GBO-05')?'gutter':'collector';const btn=select.querySelector('[data-m="'+type+'"]');if(btn)btn.click();}const detail=document.getElementById('asset3d-detail');if(detail)detail.textContent='Выбран объект карты: '+id+'. Показана соответствующая типовая 3D-модель; геометрия не является исполнительной BIM-моделью.';const section=document.getElementById('asset3d-inspection');if(section)section.scrollIntoView({behavior:'smooth',block:'center'});}}
+});
 function mapLocate(btn) {
   if (!AppState.map) return;
   btn.disabled = true;
