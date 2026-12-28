@@ -1422,6 +1422,9 @@ function v3D(el) {
         <button class="three-btn" id="btnAutoRotate" title="Автовращение" aria-label="Вращение">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
         </button>
+        <button class="three-btn" id="btnSurfaceOnly" title="Переключить поверхность и деревья" aria-label="Поверхность"><span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span></button>
+        <button class="three-btn" id="btnUndergroundOnly" title="Подземная система отдельно" aria-label="Подземный режим"><span style="font-size:11px;font-weight:700">3D</span></button>
+        <button class="three-btn" id="btnLayers" title="Управление слоями модели" aria-label="Слои"><span style="font-size:11px;font-weight:700">СЛОИ</span></button>
         <button class="three-btn" id="btnWireframe" title="Каркасный режим" aria-label="Каркас">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
         </button>
@@ -1501,7 +1504,7 @@ function init3DScene(type, preview) {
 
   const CW = container.clientWidth || (preview && preview.w) || 1224, CH = container.clientHeight || (preview && preview.h) || 494;
   const camera = new THREE.PerspectiveCamera(45, CW / CH, 0.1, 1000);
-  camera.position.set(15, 10, 18);
+  camera.position.set(15, 7.5, 18);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(CW, CH);
@@ -1515,6 +1518,8 @@ function init3DScene(type, preview) {
   renderer.domElement.setAttribute('aria-label', '3D-сцена: стрелки — вращение, Ctrl/Shift + стрелки — сдвиг');
 
   const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, -3.35, 0);
+  camera.lookAt(controls.target);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
@@ -1543,12 +1548,12 @@ function init3DScene(type, preview) {
     new THREE.MeshStandardMaterial({ color: 0x111518, roughness: 0.9, metalness: 0.1 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -3.2;
+  floor.position.y = -8.2;
   floor.receiveShadow = true;
   scene.add(floor);
 
   const gridHelper = new THREE.GridHelper(100, 80, 0x2B333A, 0x171D22);
-  gridHelper.position.y = -3.19;
+  gridHelper.position.y = -8.19;
   scene.add(gridHelper);
 
   const modelGroup = new THREE.Group();
@@ -1683,6 +1688,8 @@ function init3DScene(type, preview) {
     modelGroup.add(waterFlow);
   }
 
+  // Place the sewer/drainage assets below the finished ground level. Access covers stay at grade.
+  modelGroup.position.y = type === 'gutter' ? -1.4 : -5.8;
   scene.add(modelGroup);
 
   // Interactive engineering inspection: schematic meshes open an informational card.
@@ -1707,8 +1714,27 @@ function init3DScene(type, preview) {
   const showInspection=part=>{
     if(!inspectionCard||!inspectionDetail||!part.userData.inspection)return;
     const d=part.userData.inspection;
-    inspectionCard.innerHTML='<div class="kpi"><div class="label">Элемент</div><div class="v" style="font-size:1.15rem">'+Security.esc(d.id)+'</div><div class="sub">'+Security.esc(d.name)+'</div></div><div class="kpi"><div class="label">Состояние</div><div class="v" style="font-size:1.15rem;color:var(--warn)">'+Security.esc(d.status)+'</div><div class="sub">Демонстрационная карточка</div></div><div class="kpi"><div class="label">Рекомендация</div><div style="font-weight:600;margin-top:8px">'+Security.esc(d.note)+'</div><div class="sub">Не является актом обследования</div></div>';
-    inspectionDetail.textContent='Выбран элемент модели: '+d.name+'. Данные справочные; требуется фактическая инспекция на объекте.';
+    const storageKey='gbo_3d_inspection_records_v1';
+    let records=[];try{records=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(records))records=[];}catch(e){records=[];}
+    const saved=records.find(r=>r.partId===d.id)||{};
+    const safeStatus=Security.esc(saved.result||d.status);
+    inspectionCard.innerHTML='<div class="kpi"><div class="label">Элемент</div><div class="v" style="font-size:1.15rem">'+Security.esc(d.id)+'</div><div class="sub">'+Security.esc(d.name)+'</div></div><div class="kpi"><div class="label">Состояние модели</div><div class="v" style="font-size:1.15rem;color:var(--warn)">'+Security.esc(d.status)+'</div><div class="sub">Справочная модель</div></div><div class="kpi"><div class="label">Рекомендация</div><div style="font-weight:600;margin-top:8px">'+Security.esc(d.note)+'</div><div class="sub">Не является актом обследования</div></div><div class="panel" style="margin-top:12px"><h3>Запись фактического осмотра</h3><p class="muted small">Сохранение локально в браузере этого устройства. Заполните после реального обследования.</p><label class="mf">Результат<select class="field" id="inspectionResult"><option>Не проверено</option><option>Исправно</option><option>Замечание</option><option>Дефект</option><option>Требуется срочный ремонт</option></select></label><label class="mf" style="margin-top:8px">Дата осмотра<input class="field" id="inspectionDate" type="date"></label><label class="mf" style="margin-top:8px">Примечание / измерения<textarea class="field" id="inspectionNote" rows="3" maxlength="1200" placeholder="Фактические наблюдения, измерения, фото-ID, рекомендации"></textarea></label><button class="btn primary" id="saveInspectionRecord" style="margin-top:10px">Сохранить запись осмотра</button><div class="muted small" id="inspectionSavedInfo" style="margin-top:8px"></div></div>';
+    const resultEl=inspectionCard.querySelector('#inspectionResult'),dateEl=inspectionCard.querySelector('#inspectionDate'),noteEl=inspectionCard.querySelector('#inspectionNote'),infoEl=inspectionCard.querySelector('#inspectionSavedInfo');
+    resultEl.value=saved.result||'Не проверено';dateEl.value=saved.date||new Date().toISOString().slice(0,10);noteEl.value=saved.note||'';
+    infoEl.textContent=saved.updatedAt?'Последнее сохранение: '+saved.updatedAt:'Запись ещё не сохранена';
+    inspectionCard.querySelector('#saveInspectionRecord').onclick=()=>{
+      const record={partId:d.id,partName:d.name,result:resultEl.value,date:dateEl.value,note:Security.sanitizeText(noteEl.value,1200),updatedAt:new Date().toLocaleString('ru-RU')};
+      records=records.filter(r=>r.partId!==d.id);records.push(record);
+      try{localStorage.setItem(storageKey,JSON.stringify(records));infoEl.textContent='Сохранено локально · '+record.updatedAt;toast('Запись осмотра сохранена');}
+      catch(e){infoEl.textContent='Не удалось сохранить: хранилище браузера недоступно.';}
+    };
+    const linkedDefects=S.defects.filter(x=>x.workId===d.id||x.assetId===d.id||x.componentId===d.id);
+    const defectBox=document.createElement('div');defectBox.className='panel';defectBox.style.marginTop='12px';
+    defectBox.innerHTML='<h3>Связанные дефекты / заявки</h3><div class="muted small">Ищем существующие дефекты по ID элемента или привязанной работе.</div>';
+    if(linkedDefects.length){const list=document.createElement('div');list.style.marginTop='8px';linkedDefects.slice(0,8).forEach(item=>{const row=document.createElement('div');row.className='kpi';row.style.marginTop='6px';const title=document.createElement('strong');title.textContent=item.text||item.title||'Дефект без описания';const meta=document.createElement('div');meta.className='sub';meta.textContent='ID: '+(item.id||'—')+' · Статус: '+(item.status||'не указан');row.append(title,meta);list.appendChild(row);});defectBox.appendChild(list);}
+    else{const empty=document.createElement('p');empty.className='muted small';empty.textContent='Пока нет дефектов, привязанных к этому компоненту. Создайте дефект в журнале и укажите ID компонента: '+d.id;defectBox.appendChild(empty);}
+    const createLink=document.createElement('button');createLink.className='btn';createLink.textContent='Скопировать ID для журнала дефектов';createLink.onclick=()=>{try{navigator.clipboard.writeText(d.id);toast('ID компонента скопирован');}catch(e){inspectionDetail.textContent='ID компонента: '+d.id;}};defectBox.appendChild(createLink);inspectionCard.appendChild(defectBox);
+    inspectionDetail.textContent='Выбран элемент модели: '+d.name+'. Карточка содержит ориентир для обследования и локальную запись фактического осмотра; геометрия и исходные статусы условные.';
   };
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown',event=>{
@@ -1728,27 +1754,152 @@ function init3DScene(type, preview) {
 
   // Optional stylized engineering context; not surveyed/BIM geometry.
   const contextGroup = new THREE.Group();
-  const mat = (color, roughness=0.85, metalness=0.02) => new THREE.MeshStandardMaterial({color, roughness, metalness});
+  const surfaceObjects = [];
+  const addSurface = (mesh) => { contextGroup.add(mesh); surfaceObjects.push(mesh); return mesh; };
+  const mat = (color, roughness=0.85, metalness=0.02, opacity=1) => new THREE.MeshStandardMaterial({color, roughness, metalness, transparent:opacity<1, opacity, depthWrite:opacity>=1});
   const road = new THREE.Mesh(new THREE.BoxGeometry(15,0.42,24),mat(0x252B31,0.96));
-  road.position.set(-11,-1.85,0); road.receiveShadow=true; contextGroup.add(road);
+  road.position.set(-11,-1.85,0); road.receiveShadow=true; addSurface(road);
   const roadBase = new THREE.Mesh(new THREE.BoxGeometry(15.6,0.62,24.5),mat(0x626B73));
-  roadBase.position.set(-11,-2.36,0); roadBase.receiveShadow=true; contextGroup.add(roadBase);
-  const subgrade = new THREE.Mesh(new THREE.BoxGeometry(34,1.15,27),mat(0x6B4E35));
-  subgrade.position.set(0,-3.18,0); subgrade.receiveShadow=true; contextGroup.add(subgrade);
-  const sandLayer = new THREE.Mesh(new THREE.BoxGeometry(34,0.52,27),mat(0xB49A70));
-  sandLayer.position.set(0,-2.36,0); contextGroup.add(sandLayer);
-  [-8,-4,0,4,8].forEach(z=>{const seam=new THREE.Mesh(new THREE.BoxGeometry(14,0.035,0.08),mat(0xE4D9A5));seam.position.set(-11,-1.61,z);contextGroup.add(seam);});
+  roadBase.position.set(-11,-2.36,0); roadBase.receiveShadow=true; addSurface(roadBase);
+  // Semi-transparent geological cutaway keeps underground drainage visible instead of hiding it behind opaque ground.
+  const subgrade = new THREE.Mesh(new THREE.BoxGeometry(34,1.15,27),mat(0x6B4E35,0.95,0.02,0.34));
+  subgrade.position.set(0,-3.18,0); subgrade.receiveShadow=true; subgrade.renderOrder=2; addSurface(subgrade);
+  // Layered cutaway soil strata with visible front-section bands for depth reading.
+  const strataGroup=new THREE.Group();
+  const strataDefs=[
+    {name:'Грунт · верхний слой',y:-1.78,h:0.38,color:0x5D714A},
+    {name:'Песчано-гравийная подушка',y:-2.22,h:0.48,color:0xB49A70},
+    {name:'Уплотнённый грунт',y:-2.82,h:0.66,color:0x8B6B4C},
+    {name:'Глубокий несущий слой',y:-3.62,h:0.92,color:0x624A38}
+  ];
+  strataDefs.forEach((s,i)=>{
+    const layer=new THREE.Mesh(new THREE.BoxGeometry(34,s.h,27),mat(s.color,0.98,0.01));
+    layer.position.set(0,s.y,0);layer.receiveShadow=true;layer.renderOrder=10+i;addSurface(layer);
+    const frontBand=new THREE.Mesh(new THREE.BoxGeometry(34,s.h,0.16),mat(s.color,0.96,0.01));
+    frontBand.position.set(0,s.y,13.58);frontBand.renderOrder=15+i;addSurface(frontBand);
+    const edgeLine=new THREE.Mesh(new THREE.BoxGeometry(34,0.045,0.2),mat(0xD6C6A7,0.7));
+    edgeLine.position.set(0,s.y+s.h/2,13.68);addSurface(edgeLine);
+  });
+  const excavation=new THREE.Mesh(new THREE.BoxGeometry(12,2.4,8),new THREE.MeshStandardMaterial({color:0x342B25,roughness:1,transparent:true,opacity:0.22,depthWrite:false}));
+  excavation.position.set(0,-3.1,0);excavation.renderOrder=20;contextGroup.add(excavation);
+  const layerTag=document.createElement('div');layerTag.style.cssText='position:absolute;left:16px;bottom:16px;z-index:5;padding:8px 11px;border:1px solid rgba(58,159,232,.4);border-radius:8px;background:rgba(12,20,28,.88);color:#c9e8fb;font:11px sans-serif;pointer-events:none';layerTag.textContent='Разрез грунта · слои условные · глубины не по исполнительной съёмке';container.appendChild(layerTag);
+  const sandLayer = new THREE.Mesh(new THREE.BoxGeometry(34,0.52,27),mat(0xB49A70,0.95,0.02,0.3));
+  sandLayer.position.set(0,-2.36,0); sandLayer.renderOrder=3; addSurface(sandLayer);
+  const turf = new THREE.Mesh(new THREE.BoxGeometry(34,0.2,27),mat(0x3B6847,0.95,0.01,0.42));
+  turf.position.set(0,-1.52,0); turf.receiveShadow=true; turf.renderOrder=4; addSurface(turf);
+  // Connected underground drainage network: trunk, branch lines, junctions and inspection chambers.
+  // This is a conceptual engineering visualization, not surveyed/as-built geometry.
+  const pipeMat = new THREE.MeshStandardMaterial({color:0x586B7A,metalness:0.38,roughness:0.42});
+  const pipeInnerMat = new THREE.MeshStandardMaterial({color:0x087FC8,emissive:0x034C88,emissiveIntensity:0.28,roughness:0.18});
+  const addPipe = (a,b,r=0.62,material=pipeMat) => {
+    const start=new THREE.Vector3(...a), end=new THREE.Vector3(...b), delta=end.clone().sub(start);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),24),material);
+    mesh.position.copy(start.clone().add(end).multiplyScalar(0.5));
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    mesh.castShadow=true;mesh.receiveShadow=true;contextGroup.add(mesh);return mesh;
+  };
+  addPipe([-1,-5.25,1],[5,-5.25,1],0.72);
+  addPipe([5,-5.25,1],[10,-5.25,-3],0.72);
+  addPipe([-6,-4.55,-4],[-1,-5.25,1],0.46);
+  addPipe([1,-4.7,7],[5,-5.25,1],0.46);
+  addPipe([10,-5.25,-3],[14,-5.25,-3],0.72);
+  // Blue inner channel visualizes water moving through the network.
+  addPipe([-1,-5.03,1],[5,-5.03,1],0.32,pipeInnerMat);
+  addPipe([5,-5.03,1],[10,-5.03,-3],0.32,pipeInnerMat);
+  const junctionMat=new THREE.MeshStandardMaterial({color:0x697984,metalness:0.25,roughness:0.55});
+  [[-1,-5.25,1],[5,-5.25,1],[10,-5.25,-3]].forEach(([x,y,z])=>{
+    const j=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,2.1,24),junctionMat);
+    j.position.set(x,y+0.9,z);j.castShadow=true;contextGroup.add(j);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(1.08,0.12,12,24),pipeMat);
+    rim.rotation.x=Math.PI/2;rim.position.set(x,y+1.95,z);contextGroup.add(rim);
+  });
+  // Interactive conceptual blockage scenario: changes ponding level and displayed flow status.
+  let blockagePercent=0, flowSpeed=0.075;
+  const pondingMat=new THREE.MeshPhysicalMaterial({color:0x168FE0,transparent:true,opacity:0.68,roughness:0.12,metalness:0.05,emissive:0x064A80});
+  const ponding=new THREE.Mesh(new THREE.CylinderGeometry(0.92,0.92,1,24),pondingMat);
+  ponding.position.set(5,-4.55,1);ponding.scale.y=0.12;contextGroup.add(ponding);
+  const scenarioPanel=document.createElement('div');
+  scenarioPanel.style.cssText='position:absolute;right:16px;bottom:16px;z-index:6;width:min(290px,calc(100% - 32px));padding:12px 14px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.94);color:#e6eaed;font:12px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+  scenarioPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Сценарий засорения сети</div><label for="gboBlockageRange" style="display:flex;justify-content:space-between;gap:8px"><span>Условная блокировка</span><b id="gboBlockageValue">0%</b></label><input id="gboBlockageRange" type="range" min="0" max="100" step="5" value="0" style="width:100%;accent-color:#3A9FE8;margin:8px 0"><div id="gboBlockageStatus" role="status" style="color:#6FD79A">Поток свободный · визуальный сценарий</div><div style="opacity:.72;margin-top:5px">Не гидравлический расчёт. Показатель условный.</div>';
+  container.appendChild(scenarioPanel);
+  const blockageRange=scenarioPanel.querySelector('#gboBlockageRange');
+  const blockageValue=scenarioPanel.querySelector('#gboBlockageValue');
+  const blockageStatus=scenarioPanel.querySelector('#gboBlockageStatus');
+  blockageRange.addEventListener('input',()=>{
+    blockagePercent=Number(blockageRange.value);
+    blockageValue.textContent=blockagePercent+'%';
+    ponding.scale.y=0.12+(blockagePercent/100)*2.1;
+    ponding.position.y=-5.0+ponding.scale.y*0.5;
+    flowSpeed=0.075*(1-blockagePercent/125);
+    if(blockagePercent>=75){blockageStatus.textContent='Высокий риск подпора · проверить засор';blockageStatus.style.color='#FF8B8F';}
+    else if(blockagePercent>=35){blockageStatus.textContent='Снижение потока · возможен подпор';blockageStatus.style.color='#F0A04B';}
+    else {blockageStatus.textContent=blockagePercent?'Частичное ограничение · поток замедлен':'Поток свободный · визуальный сценарий';blockageStatus.style.color='#6FD79A';}
+  });
+  const networkLabel=document.createElement('div');
+  networkLabel.textContent='Сеть: магистраль · боковые ветви · узлы осмотра · условный поток';
+  networkLabel.style.cssText='position:absolute;left:16px;bottom:54px;z-index:5;padding:8px 12px;border:1px solid #3A9FE8;border-radius:8px;background:rgba(12,24,34,.9);color:#9DD8FF;font:12px sans-serif;pointer-events:none;max-width:90%';
+  container.appendChild(networkLabel);
+  // Exposed front soil face with several strata gives the viewer a clear below-ground reference.
+  [[0x654A35,1.1,-4.05],[0x9A7951,0.75,-3.12],[0xB8A17B,0.55,-2.47],[0x425C3D,0.22,-1.82]].forEach(([color,h,y],i)=>{
+    const band=new THREE.Mesh(new THREE.BoxGeometry(34,h,0.22),mat(color,0.98,0.01,0.52));
+    band.position.set(0,y,13.55); band.renderOrder=5+i; addSurface(band);
+  });
+  const cutawayEdge=new THREE.Mesh(new THREE.BoxGeometry(34,4.4,0.12),mat(0xD6B98A,0.9,0.01,0.35));
+  cutawayEdge.position.set(0,-3.55,13.72); addSurface(cutawayEdge);
+  [-8,-4,0,4,8].forEach(z=>{const seam=new THREE.Mesh(new THREE.BoxGeometry(14,0.035,0.08),mat(0xE4D9A5));seam.position.set(-11,-1.61,z);addSurface(seam);});
   const curb = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.75,24),mat(0xAAB2B8));
-  curb.position.set(-3.1,-1.62,0); curb.castShadow=true; contextGroup.add(curb);
+  curb.position.set(-3.1,-1.62,0); curb.castShadow=true; addSurface(curb);
   const marker = new THREE.Mesh(new THREE.SphereGeometry(0.24,20,16),new THREE.MeshStandardMaterial({color:0xF5BF1F,emissive:0x604300,roughness:0.3}));
-  marker.position.set(7,2.4,4); contextGroup.add(marker);
+  marker.position.set(7,2.4,4); addSurface(marker);
   const markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.2,12),mat(0xF5BF1F,0.35,0.35));
-  markerStem.position.set(7,1.25,4); contextGroup.add(markerStem);
-  [-10,-2,6,12].forEach((z,idx)=>{const x=idx%2===0?13:15;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,10),mat(0x60442F));trunk.position.set(x,-1.5,z);contextGroup.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),mat(0x294B38));crown.position.set(x,0.15,z);crown.scale.set(1,1.15,1);crown.castShadow=true;contextGroup.add(crown);});
+  markerStem.position.set(7,1.25,4); addSurface(markerStem);
+  [-10,-2,6,12].forEach((z,idx)=>{const x=idx%2===0?13:15;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,10),mat(0x60442F));trunk.position.set(x,-1.5,z);addSurface(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),mat(0x294B38));crown.position.set(x,0.15,z);crown.scale.set(1,1.15,1);crown.castShadow=true;addSurface(crown);});
+  // Above-ground urban context: simplified buildings sit on the grade plane, not inside the buried sewer model.
+  const buildingMatA=mat(0xB8C2C9,0.82),buildingMatB=mat(0x8999A6,0.84),windowMat=new THREE.MeshStandardMaterial({color:0x29495C,metalness:0.12,roughness:0.35});
+  const addBuilding=(x,z,w,h,d,m)=>{
+    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);body.position.set(x,-1.42+h/2,z);body.castShadow=true;body.receiveShadow=true;addSurface(body);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.18,0.16,d+0.18),mat(0x525C65));roof.position.set(x,-1.42+h+0.08,z);roof.castShadow=true;addSurface(roof);
+    for(let floor=0;floor<Math.floor(h/0.8);floor++)for(let side=-1;side<=1;side+=2){
+      const win=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.04),windowMat);win.position.set(x+side*(w/2+0.025),-1.42+0.45+floor*0.8,z-d/2-0.025);addSurface(win);
+    }
+  };
+  addBuilding(11,-8,4.6,4.6,3.8,buildingMatA);
+  addBuilding(15,-3,3.2,3.1,3.4,buildingMatB);
   scene.add(contextGroup);
-  let contextVisible=true,flowVisible=true;
+  let contextVisible=true,flowVisible=true,surfaceVisible=true;
   const contextButton=document.getElementById('btnContextScene');
   if(contextButton)contextButton.addEventListener('click',()=>{contextVisible=!contextVisible;contextGroup.visible=contextVisible;contextButton.textContent=contextVisible?'Скрыть инженерный контекст':'Показать инженерный контекст';});
+  const layerButton=document.getElementById('btnLayers');
+  let layerPanel=null;
+  if(layerButton){
+    layerPanel=document.createElement('div');
+    layerPanel.style.cssText='position:absolute;right:72px;top:72px;z-index:12;width:230px;padding:12px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.96);color:#e6eaed;font:12px sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+    layerPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Слои 3D-модели</div>';
+    const layerRows=[['Поверхность, здания и деревья',surfaceObjects],['Подземная сеть и коллектор',contextGroup.children.filter(o=>!surfaceObjects.includes(o))]];
+    layerRows.forEach(([label,objects],idx)=>{
+      const row=document.createElement('label');row.style.cssText='display:flex;align-items:center;gap:8px;margin:9px 0;cursor:pointer';
+      const check=document.createElement('input');check.type='checkbox';check.checked=true;check.style.accentColor='#3A9FE8';
+      const textNode=document.createElement('span');textNode.textContent=label;row.append(check,textNode);layerPanel.appendChild(row);
+      check.addEventListener('change',()=>objects.forEach(o=>o.visible=check.checked));
+    });
+    const note=document.createElement('div');note.style.cssText='opacity:.68;margin-top:8px;line-height:1.4';note.textContent='Управление видимостью групп объектов. Схематическая инженерная визуализация.';layerPanel.appendChild(note);
+    container.appendChild(layerPanel);
+    layerButton.addEventListener('click',()=>{layerPanel.style.display=layerPanel.style.display==='none'?'block':'none';});
+  }
+  const undergroundButton=document.getElementById('btnUndergroundOnly');
+  let undergroundFocus=false;
+  if(undergroundButton)undergroundButton.addEventListener('click',()=>{
+    undergroundFocus=!undergroundFocus;
+    surfaceVisible=!undergroundFocus;
+    surfaceObjects.forEach(o=>o.visible=surfaceVisible);
+    undergroundButton.innerHTML=undergroundFocus?'<span style="font-size:11px;font-weight:700">ВСЁ</span>':'<span style="font-size:11px;font-weight:700">3D</span>';
+    undergroundButton.title=undergroundFocus?'Вернуть полный городской контекст':'Показать подземную систему отдельно';
+    if(surfaceButton){surfaceButton.innerHTML=surfaceVisible?'<span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span>':'<span style="font-size:11px;font-weight:700">ПОВЕРХ</span>';surfaceButton.title=surfaceVisible?'Скрыть поверхность и деревья — показать подземную систему':'Показать поверхность и деревья';}
+    const target=undergroundFocus?new THREE.Vector3(0,-5,0):new THREE.Vector3(0,0,0);
+    controls.target.copy(target);controls.update();
+  });
+  const surfaceButton=document.getElementById('btnSurfaceOnly');
+  if(surfaceButton)surfaceButton.addEventListener('click',()=>{surfaceVisible=!surfaceVisible;surfaceObjects.forEach(o=>o.visible=surfaceVisible);surfaceButton.innerHTML=surfaceVisible?'<span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span>':'<span style="font-size:11px;font-weight:700">ПОВЕРХ</span>';surfaceButton.title=surfaceVisible?'Скрыть поверхность и деревья — показать подземную систему':'Показать поверхность и деревья';});
   const flowButton=document.getElementById('btnFlowView');
   if(flowButton)flowButton.addEventListener('click',()=>{flowVisible=!flowVisible;if(particlesMesh)particlesMesh.visible=flowVisible;flowButton.textContent=flowVisible?'Скрыть поток воды':'Режим потока воды';});
   if (preview) {
@@ -1803,7 +1954,7 @@ function init3DScene(type, preview) {
   };
 
   document.getElementById('btnResetCam').onclick = () => {
-    controls.reset(); camera.position.set(15, 10, 18);
+    controls.reset(); camera.position.set(15, 7.5, 18); controls.target.set(0,-3.35,0); camera.lookAt(controls.target);
   };
 
   let time = 0;
@@ -1813,8 +1964,10 @@ function init3DScene(type, preview) {
     controls.update();
     if(particlesMesh){
       const pos = particlesMesh.geometry.attributes.position.array;
+      // Flow animation follows the conceptual pipe direction; wrap particles smoothly.
       for(let i=0; i<pos.length; i+=3){
-        pos[i] -= 0.05;
+        pos[i] -= flowSpeed;
+        pos[i+1] += Math.sin(time + i * 0.01) * 0.0015;
         if(pos[i] < -7) pos[i] = 7;
       }
       particlesMesh.geometry.attributes.position.needsUpdate = true;
