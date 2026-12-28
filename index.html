@@ -1433,6 +1433,16 @@ function v3D(el) {
         <button class="btn sm" id="btnFlowView" type="button">Режим потока воды</button>
         <span class="muted small" style="align-self:center">Слои дороги · грунт · водоотвод · визуальные маркеры</span>
       </div>
+      <section id="asset3d-inspection" class="panel" style="margin:0;border-radius:0;border-top:1px solid var(--line);background:var(--surface)">
+        <div class="panel-head"><div><h3>Карточка инженерного элемента</h3><p class="muted small">Выберите модель или нажмите на маркер в сцене для просмотра демонстрационной карточки элемента.</p></div><span class="pill info">3D · инспекция</span></div>
+        <div id="asset3d-card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+          <div class="kpi"><div class="label">Элемент</div><div class="v" style="font-size:1.15rem">ГБО-001</div><div class="sub">Магистральный коллектор</div></div>
+          <div class="kpi"><div class="label">Состояние</div><div class="v" style="font-size:1.15rem;color:var(--warn)">Требует осмотра</div><div class="sub">Учебный пример, не live-статус</div></div>
+          <div class="kpi"><div class="label">Инспекция</div><div class="v" style="font-size:1.15rem">Визуальная</div><div class="sub">Геометрия схематическая</div></div>
+        </div>
+        <div id="asset3d-detail" class="muted small" style="margin-top:10px">Модель предназначена для изучения конструкции. Нажмите на элемент, чтобы открыть соответствующую справочную карточку.</div>
+      </section>
+
       <div style="padding:16px;background:var(--surface);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
         <div class="kpi"><div class="muted small">Геометрия</div><b>Типовая инженерная схема</b><div class="muted small">Без привязки к исполнительной BIM-модели</div></div>
         <div class="kpi"><div class="muted small">Гидравлика</div><b>Визуальный поток</b><div class="muted small">Не является расчётом пропускной способности</div></div>
@@ -1671,6 +1681,47 @@ function init3DScene(type, preview) {
   }
 
   scene.add(modelGroup);
+
+  // Interactive engineering inspection: schematic meshes open an informational card.
+  const inspectionParts = [];
+  const inspectionPart = (name, id, status, note, mesh) => {
+    mesh.userData.inspection = {name,id,status,note};
+    inspectionParts.push(mesh);
+  };
+  if(type==='collector'){
+    inspectionPart('Запорный клапан','ГБО-001-VLV','Плановый осмотр','Проверить привод, герметичность и доступность обслуживания.',modelGroup.children.find(o=>o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&o.position.x===2&&o.position.y===2.4) || modelGroup.children[0]);
+    inspectionPart('Ревизионный колодец','ГБО-001-MH','Осмотр требуется','Проверить крышку, ступени, осадок и безопасность доступа.',modelGroup.children.find(o=>o.isMesh&&o.position.x===-4&&o.position.y===4.3) || modelGroup.children[0]);
+  } else if(type==='well'){
+    inspectionPart('Решётка дождеприёмника','ГБО-003-GR','Контроль засорения','Осмотреть решётку, входной поток и накопление мусора.',modelGroup.children[0]);
+    inspectionPart('Камера колодца','ГБО-003-MH','Проверка состояния','Проверить стенки камеры и осадок; отметки в модели условные.',modelGroup.children[1]||modelGroup.children[0]);
+  } else if(type==='treatment'){
+    inspectionPart('Камера очистки','ГБО-004-CH','Плановый контроль','Проверить перегородки, фильтрующий элемент и качество обслуживания.',modelGroup.children[0]);
+  } else if(type==='gutter'){
+    inspectionPart('Лоток водоотвода','ГБО-005-DR','Контроль потока','Проверить непрерывность канала, уклон и наличие засоров.',modelGroup.children[0]);
+  }
+  const inspectionCard=document.getElementById('asset3d-card');
+  const inspectionDetail=document.getElementById('asset3d-detail');
+  const showInspection=part=>{
+    if(!inspectionCard||!inspectionDetail||!part.userData.inspection)return;
+    const d=part.userData.inspection;
+    inspectionCard.innerHTML='<div class="kpi"><div class="label">Элемент</div><div class="v" style="font-size:1.15rem">'+Security.esc(d.id)+'</div><div class="sub">'+Security.esc(d.name)+'</div></div><div class="kpi"><div class="label">Состояние</div><div class="v" style="font-size:1.15rem;color:var(--warn)">'+Security.esc(d.status)+'</div><div class="sub">Демонстрационная карточка</div></div><div class="kpi"><div class="label">Рекомендация</div><div style="font-weight:600;margin-top:8px">'+Security.esc(d.note)+'</div><div class="sub">Не является актом обследования</div></div>';
+    inspectionDetail.textContent='Выбран элемент модели: '+d.name+'. Данные справочные; требуется фактическая инспекция на объекте.';
+  };
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown',event=>{
+    const rect=renderer.domElement.getBoundingClientRect();
+    pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+    pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+    raycaster.setFromCamera(pointer,camera);
+    const hits=raycaster.intersectObjects(inspectionParts,false);
+    if(hits.length)showInspection(hits[0].object);
+  });
+  if(inspectionParts.length&&inspectionCard){
+    const selectLabel=document.createElement('div');
+    selectLabel.textContent='Выбираемые элементы: нажмите на модель в 3D';
+    selectLabel.style.cssText='position:absolute;top:76px;left:16px;z-index:5;padding:8px 12px;border:1px solid #F5BF1F;border-radius:8px;background:rgba(20,24,27,.88);color:#F5BF1F;font:12px sans-serif;pointer-events:none';
+    container.appendChild(selectLabel);
+  }
 
   // Optional stylized engineering context; not surveyed/BIM geometry.
   const contextGroup = new THREE.Group();
