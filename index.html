@@ -1795,18 +1795,28 @@ function init3DScene(type, preview) {
   const collectorGroup=new THREE.Group();collectorGroup.name='МАГИСТРАЛЬНЫЙ КОЛЛЕКТОР';
   const pipeMat = new THREE.MeshStandardMaterial({color:0x586B7A,metalness:0.38,roughness:0.42});
   const pipeInnerMat = new THREE.MeshStandardMaterial({color:0x087FC8,emissive:0x034C88,emissiveIntensity:0.28,roughness:0.18});
-  const addPipe = (a,b,r=0.62,material=pipeMat) => {
+  const pipePickables=[];
+  const pipeInfo=[
+    {id:'PIPE-01',label:'Главный участок K-01 → K-02',diameter:'условный DN 600',length:'схематично 6 м',flow:'от K-01 к K-02',nodes:'K-01 · K-02',check:'Осмотреть стыки, проверить осадок и свободное сечение.'},
+    {id:'PIPE-02',label:'Главный участок K-02 → K-03',diameter:'условный DN 600',length:'схематично 6.4 м',flow:'от K-02 к K-03',nodes:'K-02 · K-03',check:'Проверить пропускную способность и состояние лотка.'},
+    {id:'PIPE-03',label:'Боковая ветвь → K-01',diameter:'условный DN 400',length:'схематично 5.1 м',flow:'к K-01',nodes:'Боковая ветвь · K-01',check:'Проверить подключение и герметичность.'},
+    {id:'PIPE-04',label:'Боковая ветвь → K-02',diameter:'условный DN 400',length:'схематично 5.2 м',flow:'к K-02',nodes:'Боковая ветвь · K-02',check:'Проверить состояние ответвления и наличие засора.'},
+    {id:'PIPE-05',label:'Выходной участок K-03 → коллектор',diameter:'условный DN 600',length:'схематично 4 м',flow:'от K-03 к выпуску',nodes:'K-03 · Выпуск коллектора',check:'Проверить направление потока и узел выпуска.'}
+  ];
+  const addPipe = (a,b,r=0.62,material=pipeMat,info=null) => {
     const start=new THREE.Vector3(...a), end=new THREE.Vector3(...b), delta=end.clone().sub(start);
     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),24),material);
     mesh.position.copy(start.clone().add(end).multiplyScalar(0.5));
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-    mesh.castShadow=true;mesh.receiveShadow=true;pipesGroup.add(mesh);return mesh;
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    if(info){mesh.userData.pipeInfo=info;mesh.userData.isPipePick=true;pipePickables.push(mesh);}
+    pipesGroup.add(mesh);return mesh;
   };
-  addPipe([-1,-5.25,1],[5,-5.25,1],0.72);
-  addPipe([5,-5.25,1],[10,-5.25,-3],0.72);
-  addPipe([-6,-4.55,-4],[-1,-5.25,1],0.46);
-  addPipe([1,-4.7,7],[5,-5.25,1],0.46);
-  addPipe([10,-5.25,-3],[14,-5.25,-3],0.72);
+  addPipe([-1,-5.25,1],[5,-5.25,1],0.72,pipeMat,pipeInfo[0]);
+  addPipe([5,-5.25,1],[10,-5.25,-3],0.72,pipeMat,pipeInfo[1]);
+  addPipe([-6,-4.55,-4],[-1,-5.25,1],0.46,pipeMat,pipeInfo[2]);
+  addPipe([1,-4.7,7],[5,-5.25,1],0.46,pipeMat,pipeInfo[3]);
+  addPipe([10,-5.25,-3],[14,-5.25,-3],0.72,pipeMat,pipeInfo[4]);
   // Blue inner channel visualizes water moving through the network.
   addPipe([-1,-5.03,1],[5,-5.03,1],0.32,pipeInnerMat);
   addPipe([5,-5.03,1],[10,-5.03,-3],0.32,pipeInnerMat);
@@ -1925,6 +1935,27 @@ function init3DScene(type, preview) {
     manholeRaycaster.setFromCamera(manholePointer,camera);
     const hit=manholeRaycaster.intersectObjects(manholePickables,false)[0];
     if(hit&&hit.object.userData.inspection)showManholeInfo(hit.object.userData.inspection);
+  });
+  const pipePopup=document.createElement('div');
+  pipePopup.style.cssText='position:absolute;left:16px;top:56px;z-index:11;max-width:300px;width:calc(100% - 32px);padding:14px;border:1px solid rgba(58,159,232,.7);border-radius:12px;background:rgba(12,20,28,.97);color:#e6eaed;font:12px sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+  container.appendChild(pipePopup);
+  const showPipeInfo=d=>{
+    pipePopup.replaceChildren();
+    const title=document.createElement('b');title.style.color='#9DD8FF';title.textContent=d.id+' · '+d.label;pipePopup.appendChild(title);
+    [['Диаметр',d.diameter],['Длина участка',d.length],['Направление потока',d.flow],['Связанные узлы',d.nodes],['Рекомендация инспектору',d.check]].forEach(([label,value])=>{const p=document.createElement('p');p.style.margin='8px 0';p.textContent=label+': '+value;pipePopup.appendChild(p);});
+    const note=document.createElement('div');note.style.opacity='.65';note.textContent='Все параметры условные, демонстрационные; не исполнительные инженерные данные.';pipePopup.appendChild(note);
+    const close=document.createElement('button');close.className='btn';close.textContent='Закрыть';close.style.marginTop='8px';close.onclick=()=>pipePopup.style.display='none';pipePopup.appendChild(close);
+    pipePopup.style.display='block';
+  };
+  const pipeRaycaster=new THREE.Raycaster(),pipePointer=new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;
+    const rect=renderer.domElement.getBoundingClientRect();
+    pipePointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+    pipePointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+    pipeRaycaster.setFromCamera(pipePointer,camera);
+    const hit=pipeRaycaster.intersectObjects(pipePickables,false)[0];
+    if(hit&&hit.object.userData.pipeInfo)showPipeInfo(hit.object.userData.pipeInfo);
   });
   scene.add(contextGroup);
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
