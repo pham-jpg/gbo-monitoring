@@ -37,3 +37,10 @@ The schema intentionally does not seed demo PINs, users, or fake facility record
 - The public key is safe to expose only when RLS is correctly enabled and policies are tested. Never expose a service-role key.
 - The current app is a single static HTML page with inline scripts and demo PIN role selection. Before wiring the adapter, refactor the login and data flows to call these functions, then migrate existing localStorage data carefully.
 - Keep a separate staging deployment and test login, session expiry, forbidden role changes, read/write access, and sign-out before merging into main.
+
+## Audit trigger migration
+- After `schema.sql`, review and apply `audit-triggers.sql` to add DB-side row change logging for facilities, inspections, and defects.
+- Audit rows are written by a `SECURITY DEFINER` trigger function; clients have no direct insert/update/delete grants on `audit_events`.
+- The current trigger stores before/after row JSON. Review data minimization and retention requirements before production; consider excluding photo URLs or other sensitive columns if the schema grows.
+- Verify `auth.uid()` is populated for normal authenticated requests and define how trusted admin/service operations are attributed.
+- This migration is a starting point and must be tested in a disposable Supabase project before production.
