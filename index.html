@@ -1896,6 +1896,36 @@ function init3DScene(type, preview) {
   addBuilding(11,-8,4.6,4.6,3.8,buildingMatA);
   addBuilding(15,-3,3.2,3.1,3.4,buildingMatB);
   contextGroup.add(pipesGroup,chambersGroup,collectorGroup);
+  const manholePickables=[];
+  const manholeInfo=[
+    {id:'K-01',name:'Смотровой колодец K-01',depth:'Условная отметка −3.0 м',connections:'Входящая ветвь DN 400 · выход DN 600',note:'Проверить герметичность стыков, состояние лотка и доступность обслуживания.'},
+    {id:'K-02',name:'Смотровой колодец K-02',depth:'Условная отметка −3.4 м',connections:'Две ветви DN 400 · выход DN 600',note:'Проверить осадок, состояние стенок и направление потока.'},
+    {id:'K-03',name:'Узловая камера K-03',depth:'Условная отметка −3.8 м',connections:'Подводящие ветви · магистральный коллектор',note:'Проверить узел объединения потоков и доступ для инспекции.'}
+  ];
+  manholePositions.forEach((p,i)=>{
+    const pick=new THREE.Mesh(new THREE.CylinderGeometry(0.82,0.82,0.18,20),new THREE.MeshBasicMaterial({color:0x42B8FF,transparent:true,opacity:0.16}));
+    pick.position.set(p[0],p[1]+3.82,p[2]);pick.userData.manholeIndex=i;pick.userData.inspection=manholeInfo[i];pick.userData.isManholePick=true;pick.visible=true;contextGroup.add(pick);manholePickables.push(pick);
+  });
+  const inspectionPopup=document.createElement('div');
+  inspectionPopup.style.cssText='position:absolute;left:16px;top:56px;z-index:10;max-width:280px;width:calc(100% - 32px);padding:14px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.96);color:#e6eaed;font:12px sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.32)';
+  container.appendChild(inspectionPopup);
+  const showManholeInfo=d=>{
+    inspectionPopup.replaceChildren();
+    const title=document.createElement('b');title.style.color='#9DD8FF';title.textContent=d.id+' · '+d.name;inspectionPopup.appendChild(title);
+    [[ 'Глубина',d.depth],['Подключения',d.connections],['Контроль',d.note]].forEach(([label,value])=>{const p=document.createElement('p');p.style.margin='8px 0';p.textContent=label+': '+value;inspectionPopup.appendChild(p);});
+    const note=document.createElement('div');note.style.opacity='.65';note.textContent='Данные схемы условные, не исполнительная съёмка.';inspectionPopup.appendChild(note);
+    const close=document.createElement('button');close.className='btn';close.textContent='Закрыть';close.style.marginTop='8px';close.onclick=()=>inspectionPopup.style.display='none';inspectionPopup.appendChild(close);
+    inspectionPopup.style.display='block';
+  };
+  const manholeRaycaster=new THREE.Raycaster(),manholePointer=new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown',event=>{
+    const rect=renderer.domElement.getBoundingClientRect();
+    manholePointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+    manholePointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+    manholeRaycaster.setFromCamera(manholePointer,camera);
+    const hit=manholeRaycaster.intersectObjects(manholePickables,false)[0];
+    if(hit&&hit.object.userData.inspection)showManholeInfo(hit.object.userData.inspection);
+  });
   scene.add(contextGroup);
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
   const contextButton=document.getElementById('btnContextScene');
