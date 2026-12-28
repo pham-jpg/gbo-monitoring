@@ -1770,6 +1770,28 @@ function init3DScene(type, preview) {
     const rim=new THREE.Mesh(new THREE.TorusGeometry(1.08,0.12,12,24),pipeMat);
     rim.rotation.x=Math.PI/2;rim.position.set(x,y+1.95,z);contextGroup.add(rim);
   });
+  // Interactive conceptual blockage scenario: changes ponding level and displayed flow status.
+  let blockagePercent=0, flowSpeed=0.075;
+  const pondingMat=new THREE.MeshPhysicalMaterial({color:0x168FE0,transparent:true,opacity:0.68,roughness:0.12,metalness:0.05,emissive:0x064A80});
+  const ponding=new THREE.Mesh(new THREE.CylinderGeometry(0.92,0.92,1,24),pondingMat);
+  ponding.position.set(5,-4.55,1);ponding.scale.y=0.12;contextGroup.add(ponding);
+  const scenarioPanel=document.createElement('div');
+  scenarioPanel.style.cssText='position:absolute;right:16px;bottom:16px;z-index:6;width:min(290px,calc(100% - 32px));padding:12px 14px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.94);color:#e6eaed;font:12px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+  scenarioPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Сценарий засорения сети</div><label for="gboBlockageRange" style="display:flex;justify-content:space-between;gap:8px"><span>Условная блокировка</span><b id="gboBlockageValue">0%</b></label><input id="gboBlockageRange" type="range" min="0" max="100" step="5" value="0" style="width:100%;accent-color:#3A9FE8;margin:8px 0"><div id="gboBlockageStatus" role="status" style="color:#6FD79A">Поток свободный · визуальный сценарий</div><div style="opacity:.72;margin-top:5px">Не гидравлический расчёт. Показатель условный.</div>';
+  container.appendChild(scenarioPanel);
+  const blockageRange=scenarioPanel.querySelector('#gboBlockageRange');
+  const blockageValue=scenarioPanel.querySelector('#gboBlockageValue');
+  const blockageStatus=scenarioPanel.querySelector('#gboBlockageStatus');
+  blockageRange.addEventListener('input',()=>{
+    blockagePercent=Number(blockageRange.value);
+    blockageValue.textContent=blockagePercent+'%';
+    ponding.scale.y=0.12+(blockagePercent/100)*2.1;
+    ponding.position.y=-5.0+ponding.scale.y*0.5;
+    flowSpeed=0.075*(1-blockagePercent/125);
+    if(blockagePercent>=75){blockageStatus.textContent='Высокий риск подпора · проверить засор';blockageStatus.style.color='#FF8B8F';}
+    else if(blockagePercent>=35){blockageStatus.textContent='Снижение потока · возможен подпор';blockageStatus.style.color='#F0A04B';}
+    else {blockageStatus.textContent=blockagePercent?'Частичное ограничение · поток замедлен':'Поток свободный · визуальный сценарий';blockageStatus.style.color='#6FD79A';}
+  });
   const networkLabel=document.createElement('div');
   networkLabel.textContent='Сеть: магистраль · боковые ветви · узлы осмотра · условный поток';
   networkLabel.style.cssText='position:absolute;left:16px;bottom:54px;z-index:5;padding:8px 12px;border:1px solid #3A9FE8;border-radius:8px;background:rgba(12,24,34,.9);color:#9DD8FF;font:12px sans-serif;pointer-events:none;max-width:90%';
@@ -1859,7 +1881,7 @@ function init3DScene(type, preview) {
       const pos = particlesMesh.geometry.attributes.position.array;
       // Flow animation follows the conceptual pipe direction; wrap particles smoothly.
       for(let i=0; i<pos.length; i+=3){
-        pos[i] -= 0.075;
+        pos[i] -= flowSpeed;
         pos[i+1] += Math.sin(time + i * 0.01) * 0.0015;
         if(pos[i] < -7) pos[i] = 7;
       }
