@@ -1976,7 +1976,7 @@ function init3DScene(type, preview) {
   let layerPanel=null;
   if(layerButton){
     layerPanel=document.createElement('div');
-    layerPanel.style.cssText='position:absolute;right:72px;top:72px;z-index:12;width:230px;padding:12px;border:1px solid rgba(58,159,232,.55);border-radius:12px;background:rgba(12,20,28,.96);color:#e6eaed;font:12px sans-serif;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+    layerPanel.style.cssText='position:absolute;right:72px;top:72px;z-index:12;width:min(190px,calc(100% - 88px));max-height:28vh;overflow:auto;padding:8px 10px;border:1px solid rgba(58,159,232,.42);border-radius:10px;background:rgba(12,20,28,.78);backdrop-filter:blur(5px);color:#e6eaed;font:11px/1.35 sans-serif;display:none;box-shadow:0 4px 14px rgba(0,0,0,.18)';
     layerPanel.innerHTML='<div style="font-weight:700;color:#9DD8FF;margin-bottom:8px">Слои 3D-модели</div>';
     const layerRows=[['Поверхность, здания и деревья',surfaceObjects],['Подземная сеть и коллектор',contextGroup.children.filter(o=>!surfaceObjects.includes(o))]];
     layerRows.forEach(([label,objects],idx)=>{
