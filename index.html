@@ -1711,8 +1711,21 @@ function init3DScene(type, preview) {
   const showInspection=part=>{
     if(!inspectionCard||!inspectionDetail||!part.userData.inspection)return;
     const d=part.userData.inspection;
-    inspectionCard.innerHTML='<div class="kpi"><div class="label">Элемент</div><div class="v" style="font-size:1.15rem">'+Security.esc(d.id)+'</div><div class="sub">'+Security.esc(d.name)+'</div></div><div class="kpi"><div class="label">Состояние</div><div class="v" style="font-size:1.15rem;color:var(--warn)">'+Security.esc(d.status)+'</div><div class="sub">Демонстрационная карточка</div></div><div class="kpi"><div class="label">Рекомендация</div><div style="font-weight:600;margin-top:8px">'+Security.esc(d.note)+'</div><div class="sub">Не является актом обследования</div></div>';
-    inspectionDetail.textContent='Выбран элемент модели: '+d.name+'. Данные справочные; требуется фактическая инспекция на объекте.';
+    const storageKey='gbo_3d_inspection_records_v1';
+    let records=[];try{records=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(records))records=[];}catch(e){records=[];}
+    const saved=records.find(r=>r.partId===d.id)||{};
+    const safeStatus=Security.esc(saved.result||d.status);
+    inspectionCard.innerHTML='<div class="kpi"><div class="label">Элемент</div><div class="v" style="font-size:1.15rem">'+Security.esc(d.id)+'</div><div class="sub">'+Security.esc(d.name)+'</div></div><div class="kpi"><div class="label">Состояние модели</div><div class="v" style="font-size:1.15rem;color:var(--warn)">'+Security.esc(d.status)+'</div><div class="sub">Справочная модель</div></div><div class="kpi"><div class="label">Рекомендация</div><div style="font-weight:600;margin-top:8px">'+Security.esc(d.note)+'</div><div class="sub">Не является актом обследования</div></div><div class="panel" style="margin-top:12px"><h3>Запись фактического осмотра</h3><p class="muted small">Сохранение локально в браузере этого устройства. Заполните после реального обследования.</p><label class="mf">Результат<select class="field" id="inspectionResult"><option>Не проверено</option><option>Исправно</option><option>Замечание</option><option>Дефект</option><option>Требуется срочный ремонт</option></select></label><label class="mf" style="margin-top:8px">Дата осмотра<input class="field" id="inspectionDate" type="date"></label><label class="mf" style="margin-top:8px">Примечание / измерения<textarea class="field" id="inspectionNote" rows="3" maxlength="1200" placeholder="Фактические наблюдения, измерения, фото-ID, рекомендации"></textarea></label><button class="btn primary" id="saveInspectionRecord" style="margin-top:10px">Сохранить запись осмотра</button><div class="muted small" id="inspectionSavedInfo" style="margin-top:8px"></div></div>';
+    const resultEl=inspectionCard.querySelector('#inspectionResult'),dateEl=inspectionCard.querySelector('#inspectionDate'),noteEl=inspectionCard.querySelector('#inspectionNote'),infoEl=inspectionCard.querySelector('#inspectionSavedInfo');
+    resultEl.value=saved.result||'Не проверено';dateEl.value=saved.date||new Date().toISOString().slice(0,10);noteEl.value=saved.note||'';
+    infoEl.textContent=saved.updatedAt?'Последнее сохранение: '+saved.updatedAt:'Запись ещё не сохранена';
+    inspectionCard.querySelector('#saveInspectionRecord').onclick=()=>{
+      const record={partId:d.id,partName:d.name,result:resultEl.value,date:dateEl.value,note:Security.sanitizeText(noteEl.value,1200),updatedAt:new Date().toLocaleString('ru-RU')};
+      records=records.filter(r=>r.partId!==d.id);records.push(record);
+      try{localStorage.setItem(storageKey,JSON.stringify(records));infoEl.textContent='Сохранено локально · '+record.updatedAt;toast('Запись осмотра сохранена');}
+      catch(e){infoEl.textContent='Не удалось сохранить: хранилище браузера недоступно.';}
+    };
+    inspectionDetail.textContent='Выбран элемент модели: '+d.name+'. Карточка содержит ориентир для обследования и локальную запись фактического осмотра; геометрия и исходные статусы условные.';
   };
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown',event=>{
