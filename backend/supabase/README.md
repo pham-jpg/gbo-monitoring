@@ -23,9 +23,10 @@ This folder contains a first-pass PostgreSQL schema for evolving the GBO monitor
 1. Create a Supabase project.
 2. Open its SQL Editor and review schema.sql.
 3. Apply the schema to a fresh project.
-4. Configure Auth and a trusted administrator process to create profiles and assign roles.
-5. Test RLS with role-specific accounts.
-6. Only then integrate the frontend using the public anon key and authenticated sessions.
+4. New Auth users are automatically provisioned with a `pending` profile by the database trigger in `schema.sql`; users cannot select their own role.
+5. Configure a trusted manager/admin workflow to approve users and assign `inspector`, `contractor`, or `manager`. Do not expose role updates to browser clients.
+6. Test RLS with separate pending, inspector, contractor, and manager accounts.
+7. Only then integrate the frontend using the public anon key and authenticated sessions.
 
 The schema intentionally does not seed demo PINs, users, or fake facility records.
 
@@ -47,6 +48,6 @@ The schema intentionally does not seed demo PINs, users, or fake facility record
 
 ## Auth profile bootstrap
 - Supabase Auth sign-up may require email confirmation depending on project settings. Do not assume a session exists immediately after sign-up.
-- Create the matching `profiles` row via a reviewed database trigger or trusted server/Edge Function. Never accept a client-supplied role during sign-up.
-- Default every newly provisioned profile to the least-privileged role (`inspector` only if approved by the project owner; otherwise keep pending/unassigned and require manager approval). The current schema enum has no pending role, so extend it before enabling self-service sign-up.
+- The schema now creates the matching `profiles` row automatically through a reviewed database trigger and assigns the `pending` role. Never accept a client-supplied role during sign-up.
+- Every new profile starts with the least-privileged `pending` role. A trusted manager/admin workflow must approve the account and assign a working role before access to operational records is granted.
 - Manager creation and role assignment should be performed by a trusted administrator process. Test login, profile provisioning, email verification, and role access before integrating the static frontend.
