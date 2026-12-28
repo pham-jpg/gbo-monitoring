@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBO Monitoring | Account & Access Console</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263750;--text:#e7eef8;--muted:#91a4bd;--accent:#52c7a6;--warn:#f0bb62;--red:#ed7d86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b43 0,#0b1220 55%);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;color:var(--text);min-height:100vh}
+main{max-width:1080px;margin:0 auto;padding:36px 22px}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:14px}.mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#52c7a6,#2d7fbd);display:grid;place-items:center;font-weight:900;color:#06131b}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase}.brand h1{font-size:21px;margin:2px 0}.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns: minmax(280px,360px) 1fr;gap:20px}.panel{background:rgba(18,29,48,.94);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 16px 40px #0002}.panel h2{margin:0 0 6px;font-size:18px}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}input,select{width:100%;padding:12px 13px;background:#0b1424;border:1px solid #2b3d56;border-radius:10px;color:var(--text);font:inherit;outline:none}input:focus,select:focus{border-color:var(--accent)}button{border:0;border-radius:10px;padding:11px 15px;background:var(--accent);color:#082019;font-weight:700;cursor:pointer;font:inherit}button.secondary{background:#23344b;color:var(--text);border:1px solid #31445e}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.message{margin-top:14px;padding:11px 13px;border-radius:10px;background:#0b1424;color:var(--muted);font-size:13px;white-space:pre-wrap}.message.error{color:var(--red)}.message.success{color:var(--accent)}
+.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{flex:1}.tabs button.active{background:var(--accent)}.hidden{display:none!important}.profile{display:flex;align-items:center;gap:12px;padding:14px;background:#0b1424;border:1px solid var(--line);border-radius:12px;margin:15px 0}.avatar{width:36px;height:36px;border-radius:50%;background:#26435b;color:var(--accent);display:grid;place-items:center;font-weight:800}.profile strong{display:block}.profile small{color:var(--muted)}.role{display:inline-block;border:1px solid var(--line);padding:3px 8px;border-radius:6px;font-size:11px;color:var(--warn)}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-weight:600;padding:11px;border-bottom:1px solid var(--line)}td{padding:12px 11px;border-bottom:1px solid #1e2d42}td select{min-width:125px;padding:8px;font-size:12px}.status{color:var(--warn)}.note{border-left:3px solid var(--warn);padding:10px 13px;background:#201e1a;color:#c9b99b;font-size:12px;margin-top:18px}.foot{color:var(--muted);font-size:12px;margin:20px 2px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}main{padding:22px 14px}.panel{padding:19px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand"><div class="mark">G</div><div><div class="eyebrow">Infrastructure Quality Platform</div><h1>Account & Access Console</h1></div></div><div class="pill">SUPABASE AUTH · PREVIEW</div></header>
+<div class="grid">
+<section class="panel" id="authPanel">
+<h2>Access your workspace</h2><p class="sub">Create an account or sign in. New accounts remain pending until an authorized manager assigns a role.</p>
+<div class="tabs"><button class="active" id="loginTab">Sign in</button><button class="secondary" id="signupTab">Create account</button></div>
+<form id="authForm">
+<div id="nameField" class="hidden"><label for="displayName">Full name / display name</label><input id="displayName" autocomplete="name" maxlength="100"></div>
+<label for="email">Work email</label><input id="email" type="email" autocomplete="email" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
+<div class="actions"><button id="submitBtn" type="submit">Sign in</button></div>
+</form>
+<div id="authMessage" class="message" aria-live="polite">Supabase credentials must be configured in backend/supabase/client.js before use.</div>
+</section>
+<section class="panel">
+<h2>Account status & approvals</h2><p class="sub">Role assignment is enforced by database policies and the manager-only RPC—not by this page.</p>
+<div id="sessionArea"><div class="profile"><div class="avatar">?</div><div><strong>Not signed in</strong><small>Authenticate to load your profile and permissions.</small></div></div></div>
+<div class="actions"><button class="secondary" id="refreshBtn" disabled>Refresh profile / users</button><button class="secondary" id="signoutBtn" disabled>Sign out</button></div>
+<div id="managerArea" class="hidden"><h2 style="margin-top:25px">User access queue</h2><p class="sub">Select an operational role, then approve. Pending users cannot access protected project records.</p><div class="tablewrap"><table><thead><tr><th>User</th><th>Current role</th><th>Assign role</th><th>Action</th></tr></thead><tbody id="usersBody"></tbody></table></div></div>
+<div id="dataMessage" class="message" aria-live="polite">Sign in to check access status.</div>
+<div class="note">Security note: never place a Supabase service-role key in browser code. Manager bootstrap must be performed by the project owner using the trusted SQL procedure documented in README.</div>
+</section>
+</div>
+<p class="foot">GBO Monitoring · Access console is a standalone integration preview and does not replace the current demo login in index.html.</p>
+</main>
+<script type="module">
+import {signUpWithEmail,signInWithEmail,signOut,getCurrentProfile,listProfilesForManager,setUserRole} from './client.js';
+const $=id=>document.getElementById(id);let mode='login',profile=null;
+function msg(id,text,type=''){const el=$(id);el.textContent=text;el.className='message '+type}
+function setMode(next){mode=next;$('loginTab').className=next==='login'?'active':'secondary';$('signupTab').className=next==='signup'?'active':'secondary';$('nameField').classList.toggle('hidden',next!=='signup');$('submitBtn').textContent=next==='signup'?'Create account':'Sign in';$('password').autocomplete=next==='signup'?'new-password':'current-password';msg('authMessage',next==='signup'?'After email verification, sign in. Your account starts with pending access.':'Enter your account credentials.')}
+$('loginTab').addEventListener('click',()=>setMode('login'));$('signupTab').addEventListener('click',()=>setMode('signup'));
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();$('submitBtn').disabled=true;try{if(mode==='signup'){const data=await signUpWithEmail($('email').value.trim(),$('password').value,$('displayName').value.trim());msg('authMessage',data.user?.identities?.length===0?'An account may already exist for this email.':'Registration submitted. Check your email if confirmation is enabled, then sign in.','success')}else{await signInWithEmail($('email').value.trim(),$('password').value);await loadSession()}}catch(err){msg('authMessage',err.message||'Authentication failed.','error')}finally{$('submitBtn').disabled=false}});
+async function loadSession(){try{profile=await getCurrentProfile();if(!profile){$('sessionArea').innerHTML='<div class="profile"><div class="avatar">?</div><div><strong>Not signed in</strong><small>Sign in to continue.</small></div></div>';return}const initial=(profile.display_name||'G').trim().charAt(0).toUpperCase();$('sessionArea').innerHTML='<div class="profile"><div class="avatar">'+initial+'</div><div><strong>'+escapeHtml(profile.display_name||'Unnamed user')+'</strong><small>'+escapeHtml(profile.organization||'No organization set')+'</small></div><span class="role">'+escapeHtml(profile.role)+'</span></div>';$('refreshBtn').disabled=false;$('signoutBtn').disabled=false;$('managerArea').classList.toggle('hidden',profile.role!=='manager');msg('dataMessage',profile.role==='pending'?'Access pending: a manager must approve your account.': 'Profile loaded. Role: '+profile.role,'success');if(profile.role==='manager')await loadUsers()}catch(err){msg('dataMessage','Could not load profile: '+err.message,'error')}}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadUsers(){try{const users=await listProfilesForManager();$('usersBody').innerHTML=users.map(u=>'<tr><td>'+escapeHtml(u.display_name||u.id)+'<br><small>'+escapeHtml(u.organization||'')+'</small></td><td><span class="role">'+escapeHtml(u.role)+'</span></td><td><select id="role-'+escapeHtml(u.id)+'"><option value="inspector">Inspector</option><option value="contractor">Contractor</option><option value="manager">Manager</option></select></td><td><button data-approve="'+escapeHtml(u.id)+'" '+(u.role==='pending'?'':'class="secondary"')+'>Apply</button></td></tr>').join('');users.forEach(u=>{const sel=$('role-'+u.id);if(sel)sel.value=u.role==='pending'?'inspector':u.role});$('usersBody').querySelectorAll('[data-approve]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;try{await setUserRole(btn.dataset.approve,$('role-'+btn.dataset.approve).value);msg('dataMessage','Role updated successfully.','success');await loadUsers()}catch(err){msg('dataMessage','Role update rejected: '+err.message,'error')}finally{btn.disabled=false}}))}catch(err){msg('dataMessage','Manager user list unavailable: '+err.message,'error')}}
+$('refreshBtn').addEventListener('click',loadSession);$('signoutBtn').addEventListener('click',async()=>{try{await signOut();profile=null;$('managerArea').classList.add('hidden');$('refreshBtn').disabled=true;$('signoutBtn').disabled=true;msg('dataMessage','Signed out.');await loadSession()}catch(err){msg('dataMessage',err.message,'error')}});
+await loadSession();
+</script>
+</body></html>
