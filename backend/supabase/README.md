@@ -28,3 +28,12 @@ This folder contains a first-pass PostgreSQL schema for evolving the GBO monitor
 6. Only then integrate the frontend using the public anon key and authenticated sessions.
 
 The schema intentionally does not seed demo PINs, users, or fake facility records.
+
+
+## Browser integration starter
+- `client.js` provides Supabase Auth sign-in/sign-out, profile lookup, facility reads, inspection creation, and defect reporting.
+- It currently contains placeholders and is intentionally not imported by the live page yet.
+- Replace the URL and public anon/publishable key with values from Supabase Project Settings.
+- The public key is safe to expose only when RLS is correctly enabled and policies are tested. Never expose a service-role key.
+- The current app is a single static HTML page with inline scripts and demo PIN role selection. Before wiring the adapter, refactor the login and data flows to call these functions, then migrate existing localStorage data carefully.
+- Keep a separate staging deployment and test login, session expiry, forbidden role changes, read/write access, and sign-out before merging into main.
