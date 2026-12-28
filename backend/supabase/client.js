@@ -20,6 +20,12 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
   }
 });
 
+export async function signUpWithEmail(email, password, displayName) {
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { display_name: displayName } } });
+  if (error) throw error;
+  return data;
+}
+
 export async function signInWithEmail(email, password) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
