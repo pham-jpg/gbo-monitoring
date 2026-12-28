@@ -142,7 +142,7 @@ create policy "profile self read" on public.profiles
 
 -- Authenticated users can read project assets. Write policies below limit access.
 create policy "authenticated read facilities" on public.facilities
-  for select to authenticated using (true);
+  for select to authenticated using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('inspector','contractor','manager')));
 
 create policy "manager create facilities" on public.facilities
   for insert to authenticated
@@ -160,7 +160,7 @@ create policy "manager update facilities" on public.facilities
   ));
 
 create policy "authenticated read inspections" on public.inspections
-  for select to authenticated using (true);
+  for select to authenticated using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('inspector','contractor','manager')));
 
 create policy "inspector create inspections" on public.inspections
   for insert to authenticated
@@ -178,7 +178,7 @@ create policy "inspector or manager update inspections" on public.inspections
   ));
 
 create policy "authenticated read defects" on public.defects
-  for select to authenticated using (true);
+  for select to authenticated using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role in ('inspector','contractor','manager')));
 
 create policy "authenticated report defects" on public.defects
   for insert to authenticated
