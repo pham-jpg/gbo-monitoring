@@ -1725,6 +1725,12 @@ function init3DScene(type, preview) {
       try{localStorage.setItem(storageKey,JSON.stringify(records));infoEl.textContent='Сохранено локально · '+record.updatedAt;toast('Запись осмотра сохранена');}
       catch(e){infoEl.textContent='Не удалось сохранить: хранилище браузера недоступно.';}
     };
+    const linkedDefects=S.defects.filter(x=>x.workId===d.id||x.assetId===d.id||x.componentId===d.id);
+    const defectBox=document.createElement('div');defectBox.className='panel';defectBox.style.marginTop='12px';
+    defectBox.innerHTML='<h3>Связанные дефекты / заявки</h3><div class="muted small">Ищем существующие дефекты по ID элемента или привязанной работе.</div>';
+    if(linkedDefects.length){const list=document.createElement('div');list.style.marginTop='8px';linkedDefects.slice(0,8).forEach(item=>{const row=document.createElement('div');row.className='kpi';row.style.marginTop='6px';const title=document.createElement('strong');title.textContent=item.text||item.title||'Дефект без описания';const meta=document.createElement('div');meta.className='sub';meta.textContent='ID: '+(item.id||'—')+' · Статус: '+(item.status||'не указан');row.append(title,meta);list.appendChild(row);});defectBox.appendChild(list);}
+    else{const empty=document.createElement('p');empty.className='muted small';empty.textContent='Пока нет дефектов, привязанных к этому компоненту. Создайте дефект в журнале и укажите ID компонента: '+d.id;defectBox.appendChild(empty);}
+    const createLink=document.createElement('button');createLink.className='btn';createLink.textContent='Скопировать ID для журнала дефектов';createLink.onclick=()=>{try{navigator.clipboard.writeText(d.id);toast('ID компонента скопирован');}catch(e){inspectionDetail.textContent='ID компонента: '+d.id;}};defectBox.appendChild(createLink);inspectionCard.appendChild(defectBox);
     inspectionDetail.textContent='Выбран элемент модели: '+d.name+'. Карточка содержит ориентир для обследования и локальную запись фактического осмотра; геометрия и исходные статусы условные.';
   };
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
