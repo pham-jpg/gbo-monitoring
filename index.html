@@ -1727,7 +1727,7 @@ function init3DScene(type, preview) {
       new THREE.TorusGeometry(2.08, 0.09, 12, 48),
       new THREE.MeshStandardMaterial({ color: 0xA6ADB4, metalness: 0.8, roughness: 0.3 })
     );
-    coverRing.position.set(-4, 0.28, 0); cover.rotation.x = Math.PI / 2; scene.add(coverRing);
+    coverRing.position.set(-4, 0.28, 0); coverRing.rotation.x = Math.PI / 2; scene.add(coverRing);
 
     // Simple surface context: verge, tree and inspection marker above the underground asset.
     const verge = new THREE.Mesh(new THREE.BoxGeometry(5, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x35513B, roughness: 1 }));
