@@ -30,13 +30,13 @@ This folder contains a first-pass PostgreSQL schema for evolving the GBO monitor
 
 The schema intentionally does not seed demo PINs, users, or fake facility records.
 
-
 ## Browser integration starter
 - `client.js` provides Supabase Auth sign-in/sign-out, profile lookup, facility reads, inspection creation, and defect reporting.
-- It currently contains placeholders and is intentionally not imported by the live page yet.
-- Replace the URL and public anon/publishable key with values from Supabase Project Settings.
+- `admin.html` is a standalone account/access console preview. It includes sign-up/sign-in, profile status, and a manager-only approval table calling the secured RPC.
+- The console is not linked from the live `index.html` and does not replace the existing demo login.
+- The adapter currently contains placeholders. Replace the URL and public anon/publishable key with values from Supabase Project Settings before opening the console.
+- Supabase Auth email confirmation may require the user to confirm email and then sign in separately.
 - The public key is safe to expose only when RLS is correctly enabled and policies are tested. Never expose a service-role key.
-- The current app is a single static HTML page with inline scripts and demo PIN role selection. Before wiring the adapter, refactor the login and data flows to call these functions, then migrate existing localStorage data carefully.
 - Keep a separate staging deployment and test login, session expiry, forbidden role changes, read/write access, and sign-out before merging into main.
 
 ## Audit trigger migration
@@ -56,8 +56,8 @@ The schema intentionally does not seed demo PINs, users, or fake facility record
 1. Apply `manager-approval.sql` after the base schema and audit triggers.
 2. Create the first trusted manager account through Supabase Auth.
 3. In the Supabase SQL Editor (project-owner context), set that account's profile role to `manager` using its Auth UUID. This bootstrap is intentionally not exposed to the client.
-4. Sign in as the manager and use `listProfilesForManager()` to list accounts.
-5. Call `setUserRole(userId, 'inspector' | 'contractor' | 'manager')`; the database RPC checks the caller's manager role and disallows self-promotion.
+4. Sign in as the manager and use the standalone `admin.html` console to list accounts.
+5. Assign an approved role in the console; it calls `setUserRole(userId, role)` and the database RPC checks the caller's manager role and disallows self-promotion.
 6. Verify a pending user cannot read facilities/inspections/defects, and verify non-managers cannot list profiles or invoke role assignment.
 
-The approval helpers are API-layer groundwork only; the current `index.html` still has its demo role/PIN UI and is not yet wired to Supabase. Do not treat the browser PIN dialog as production access control.
+The approval helpers and console are integration groundwork only; the current `index.html` still has its demo role/PIN UI and is not yet wired to Supabase. Do not treat the browser PIN dialog as production access control.
