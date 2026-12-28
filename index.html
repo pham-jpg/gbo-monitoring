@@ -1817,23 +1817,6 @@ function init3DScene(type, preview) {
   addPipe([-6,-4.55,-4],[-1,-5.25,1],0.46,pipeMat,pipeInfo[2]);
   addPipe([1,-4.7,7],[5,-5.25,1],0.46,pipeMat,pipeInfo[3]);
   addPipe([10,-5.25,-3],[14,-5.25,-3],0.72,pipeMat,pipeInfo[4]);
-  // Flow markers placed along each pipe segment; animated to communicate direction.
-  const flowMarkers=[];
-  const addFlowMarkers=(a,b,count,info)=>{
-    const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
-    for(let i=0;i<count;i++){
-      const marker=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.42,12),pipeInnerMat);
-      marker.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
-      marker.position.copy(start.clone().lerp(end,(i+0.5)/count));
-      marker.userData.flowStart=start.clone();marker.userData.flowEnd=end.clone();marker.userData.flowPhase=i/count;marker.userData.flowInfo=info;
-      pipesGroup.add(marker);flowMarkers.push(marker);
-    }
-  };
-  addFlowMarkers([-1,-5.03,1],[5,-5.03,1],6,pipeInfo[0]);
-  addFlowMarkers([5,-5.03,1],[10,-5.03,-3],6,pipeInfo[1]);
-  addFlowMarkers([-6,-4.55,-4],[-1,-5.03,1],4,pipeInfo[2]);
-  addFlowMarkers([1,-4.7,7],[5,-5.03,1],4,pipeInfo[3]);
-  addFlowMarkers([10,-5.03,-3],[14,-5.03,-3],4,pipeInfo[4]);
   // Blue inner channel visualizes water moving through the network.
   addPipe([-1,-5.03,1],[5,-5.03,1],0.32,pipeInnerMat);
   addPipe([5,-5.03,1],[10,-5.03,-3],0.32,pipeInnerMat);
@@ -1965,18 +1948,6 @@ function init3DScene(type, preview) {
     pipePopup.style.display='block';
   };
   const pipeRaycaster=new THREE.Raycaster(),pipePointer=new THREE.Vector2();
-  const linkedNodeHighlight=[];
-  const highlightPipeNodes=info=>{
-    linkedNodeHighlight.forEach(o=>{o.material.color.setHex(0x42B8FF);o.material.opacity=0.16;});
-    linkedNodeHighlight.length=0;
-    const ids=(info.nodes.match(/K-0[123]/g)||[]);
-    manholePickables.forEach(o=>{
-      if(ids.includes(o.userData.inspection?.id)){
-        o.material.color.setHex(0xFFD166);o.material.opacity=0.45;linkedNodeHighlight.push(o);
-      }
-    });
-  };
-
   renderer.domElement.addEventListener('pointerdown',event=>{
     if(event.button!==0)return;
     const rect=renderer.domElement.getBoundingClientRect();
@@ -1984,7 +1955,7 @@ function init3DScene(type, preview) {
     pipePointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
     pipeRaycaster.setFromCamera(pipePointer,camera);
     const hit=pipeRaycaster.intersectObjects(pipePickables,false)[0];
-    if(hit&&hit.object.userData.pipeInfo){showPipeInfo(hit.object.userData.pipeInfo);highlightPipeNodes(hit.object.userData.pipeInfo);}
+    if(hit&&hit.object.userData.pipeInfo)showPipeInfo(hit.object.userData.pipeInfo);
   });
   scene.add(contextGroup);
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
@@ -2086,8 +2057,6 @@ function init3DScene(type, preview) {
 
   let time = 0;
   function animate() {
-    const flowTime=clock.getElapsedTime();
-    flowMarkers.forEach(marker=>{const t=(marker.userData.flowPhase+flowTime*0.12)%1;marker.position.copy(marker.userData.flowStart).lerp(marker.userData.flowEnd,t);});
     AppState.threeAnimId = requestAnimationFrame(animate);
     time += 0.015;
     controls.update();
