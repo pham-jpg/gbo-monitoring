@@ -1833,6 +1833,17 @@ function init3DScene(type, preview) {
   const markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.2,12),mat(0xF5BF1F,0.35,0.35));
   markerStem.position.set(7,1.25,4); addSurface(markerStem);
   [-10,-2,6,12].forEach((z,idx)=>{const x=idx%2===0?13:15;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,10),mat(0x60442F));trunk.position.set(x,-1.5,z);addSurface(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),mat(0x294B38));crown.position.set(x,0.15,z);crown.scale.set(1,1.15,1);crown.castShadow=true;addSurface(crown);});
+  // Above-ground urban context: simplified buildings sit on the grade plane, not inside the buried sewer model.
+  const buildingMatA=mat(0xB8C2C9,0.82),buildingMatB=mat(0x8999A6,0.84),windowMat=new THREE.MeshStandardMaterial({color:0x29495C,metalness:0.12,roughness:0.35});
+  const addBuilding=(x,z,w,h,d,m)=>{
+    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);body.position.set(x,-1.42+h/2,z);body.castShadow=true;body.receiveShadow=true;addSurface(body);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.18,0.16,d+0.18),mat(0x525C65));roof.position.set(x,-1.42+h+0.08,z);roof.castShadow=true;addSurface(roof);
+    for(let floor=0;floor<Math.floor(h/0.8);floor++)for(let side=-1;side<=1;side+=2){
+      const win=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.04),windowMat);win.position.set(x+side*(w/2+0.025),-1.42+0.45+floor*0.8,z-d/2-0.025);addSurface(win);
+    }
+  };
+  addBuilding(11,-8,4.6,4.6,3.8,buildingMatA);
+  addBuilding(15,-3,3.2,3.1,3.4,buildingMatB);
   scene.add(contextGroup);
   let contextVisible=true,flowVisible=true,surfaceVisible=true;
   const contextButton=document.getElementById('btnContextScene');
