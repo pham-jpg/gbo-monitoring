@@ -13,7 +13,8 @@ This folder contains a first-pass PostgreSQL schema for evolving GBO Monitoring 
 2. Review and apply `schema.sql`.
 3. Review and apply `audit-triggers.sql`.
 4. Review and apply `manager-approval.sql`.
-5. Review and apply `security-hardening.sql` last; it replaces selected policies and removes broad update grants.
+5. Review and apply `security-hardening.sql`; it replaces selected policies and removes broad update grants.
+6. Review and apply `rls-recursion-fix.sql` after the hardening patch to avoid a recursive profiles-policy lookup.
 6. Create a trusted manager account in Supabase Auth. As project owner, set its profile role to manager in SQL Editor using its Auth UUID.
 7. Replace the placeholder Supabase URL and public anon/publishable key in `client.js`. Never expose service_role credentials.
 8. Serve `admin.html` over a local/web HTTP server (not file://), sign in and test profile status/manager queue.
