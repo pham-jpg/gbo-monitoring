@@ -1433,7 +1433,10 @@ function v3D(el) {
       <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);background:var(--surface)">
         <button class="btn sm" id="btnContextScene" type="button">Показать инженерный контекст</button>
         <button class="btn sm" id="btnFlowView" type="button">Режим потока воды</button>
-        <span class="muted small" style="align-self:center">Слои дороги · грунт · водоотвод · визуальные маркеры</span>
+        <button class="btn sm active" id="btnGroundLayer" type="button" aria-pressed="true">Грунт: виден</button>
+        <button class="btn sm active" id="btnBuildingsLayer" type="button" aria-pressed="true">Здания: видны</button>
+        <button class="btn sm active" id="btnTreesLayer" type="button" aria-pressed="true">Деревья: видны</button>
+        <span class="muted small" style="align-self:center">Независимое управление слоями городской поверхности</span>
       </div>
       <section id="asset3d-inspection" class="panel" style="margin:0;border-radius:0;border-top:1px solid var(--line);background:var(--surface)">
         <div class="panel-head"><div><h3>Карточка инженерного элемента</h3><p class="muted small">Выберите модель или нажмите на маркер в сцене для просмотра демонстрационной карточки элемента.</p></div><span class="pill info">3D · инспекция</span></div>
@@ -1746,7 +1749,13 @@ function init3DScene(type, preview) {
   // Optional stylized engineering context; not surveyed/BIM geometry.
   const contextGroup = new THREE.Group();
   const surfaceObjects = [];
-  const addSurface = (mesh) => { contextGroup.add(mesh); surfaceObjects.push(mesh); return mesh; };
+  const surfaceLayerObjects = { ground: [], buildings: [], trees: [] };
+  const addSurface = (mesh, layer = 'ground') => {
+    contextGroup.add(mesh);
+    surfaceObjects.push(mesh);
+    if (surfaceLayerObjects[layer]) surfaceLayerObjects[layer].push(mesh);
+    return mesh;
+  };
   const mat = (color, roughness=0.85, metalness=0.02, opacity=1) => new THREE.MeshStandardMaterial({color, roughness, metalness, transparent:opacity<1, opacity, depthWrite:opacity>=1});
   const road = new THREE.Mesh(new THREE.BoxGeometry(15,0.42,24),mat(0x252B31,0.96));
   road.position.set(-11,-1.85,0); road.receiveShadow=true; addSurface(road);
@@ -1889,14 +1898,14 @@ function init3DScene(type, preview) {
   marker.position.set(7,2.4,4); addSurface(marker);
   const markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,2.2,12),mat(0xF5BF1F,0.35,0.35));
   markerStem.position.set(7,1.25,4); addSurface(markerStem);
-  [-10,-2,6,12].forEach((z,idx)=>{const x=idx%2===0?13:15;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,10),mat(0x60442F));trunk.position.set(x,-1.5,z);addSurface(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),mat(0x294B38));crown.position.set(x,0.15,z);crown.scale.set(1,1.15,1);crown.castShadow=true;addSurface(crown);});
+  [-10,-2,6,12].forEach((z,idx)=>{const x=idx%2===0?13:15;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,10),mat(0x60442F));trunk.position.set(x,-1.5,z);addSurface(trunk,'trees');const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),mat(0x294B38));crown.position.set(x,0.15,z);crown.scale.set(1,1.15,1);crown.castShadow=true;addSurface(crown,'trees');});
   // Above-ground urban context: simplified buildings sit on the grade plane, not inside the buried sewer model.
   const buildingMatA=mat(0xB8C2C9,0.82),buildingMatB=mat(0x8999A6,0.84),windowMat=new THREE.MeshStandardMaterial({color:0x29495C,metalness:0.12,roughness:0.35});
   const addBuilding=(x,z,w,h,d,m)=>{
-    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);body.position.set(x,-1.42+h/2,z);body.castShadow=true;body.receiveShadow=true;addSurface(body);
-    const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.18,0.16,d+0.18),mat(0x525C65));roof.position.set(x,-1.42+h+0.08,z);roof.castShadow=true;addSurface(roof);
+    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);body.position.set(x,-1.42+h/2,z);body.castShadow=true;body.receiveShadow=true;addSurface(body,'buildings');
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.18,0.16,d+0.18),mat(0x525C65));roof.position.set(x,-1.42+h+0.08,z);roof.castShadow=true;addSurface(roof,'buildings');
     for(let floor=0;floor<Math.floor(h/0.8);floor++)for(let side=-1;side<=1;side+=2){
-      const win=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.04),windowMat);win.position.set(x+side*(w/2+0.025),-1.42+0.45+floor*0.8,z-d/2-0.025);addSurface(win);
+      const win=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.04),windowMat);win.position.set(x+side*(w/2+0.025),-1.42+0.45+floor*0.8,z-d/2-0.025);addSurface(win,'buildings');
     }
   };
   addBuilding(11,-8,4.6,4.6,3.8,buildingMatA);
@@ -1954,26 +1963,55 @@ function init3DScene(type, preview) {
     if(hit&&hit.object.userData.pipeInfo)showPipeInfo(hit.object.userData.pipeInfo);
   });
   scene.add(contextGroup);
-  let contextVisible=true,flowVisible=true,surfaceVisible=true;
+  let contextVisible=true,flowVisible=true,surfaceVisible=true,undergroundFocus=false;
+  const layerVisibility = { ground:true, buildings:true, trees:true };
   const contextButton=document.getElementById('btnContextScene');
   if(contextButton)contextButton.addEventListener('click',()=>{contextVisible=!contextVisible;contextGroup.visible=contextVisible;contextButton.textContent=contextVisible?'Скрыть инженерный контекст':'Показать инженерный контекст';});
-  // Removed the always-visible engineering layer panel because it obstructed the 3D model.
-  // Layer visibility remains available through the compact, optional 3D layer control.
-  // Removed the obstructive 3D layers overlay and its trigger button.
+  const applySurfaceLayers=()=>{
+    Object.entries(surfaceLayerObjects).forEach(([key,objects])=>{
+      objects.forEach(o=>{o.visible=surfaceVisible && layerVisibility[key];});
+    });
+    const anyVisible=surfaceVisible && Object.values(layerVisibility).some(Boolean);
+    if(surfaceButton){
+      surfaceButton.innerHTML=anyVisible?'<span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span>':'<span style="font-size:11px;font-weight:700">ПОВЕРХ</span>';
+      surfaceButton.title=anyVisible?'Скрыть все слои поверхности':'Показать выбранные слои поверхности';
+      surfaceButton.classList.toggle('active',anyVisible);
+      surfaceButton.setAttribute('aria-pressed',String(anyVisible));
+    }
+    [['ground','btnGroundLayer','Грунт'],['buildings','btnBuildingsLayer','Здания'],['trees','btnTreesLayer','Деревья']].forEach(([key,id,label])=>{
+      const b=document.getElementById(id);if(!b)return;
+      b.classList.toggle('active',layerVisibility[key]);
+      b.setAttribute('aria-pressed',String(layerVisibility[key]));
+      b.textContent=label+': '+(layerVisibility[key]?'виден':'скрыт');
+      b.disabled=!surfaceVisible;
+    });
+  };
+  [['ground','btnGroundLayer'],['buildings','btnBuildingsLayer'],['trees','btnTreesLayer']].forEach(([key,id])=>{
+    const b=document.getElementById(id);
+    if(b)b.addEventListener('click',()=>{layerVisibility[key]=!layerVisibility[key];applySurfaceLayers();});
+  });
   const undergroundButton=document.getElementById('btnUndergroundOnly');
-  let undergroundFocus=false;
   if(undergroundButton)undergroundButton.addEventListener('click',()=>{
     undergroundFocus=!undergroundFocus;
     surfaceVisible=!undergroundFocus;
-    surfaceObjects.forEach(o=>o.visible=surfaceVisible);
+    applySurfaceLayers();
     undergroundButton.innerHTML=undergroundFocus?'<span style="font-size:11px;font-weight:700">ВСЁ</span>':'<span style="font-size:11px;font-weight:700">3D</span>';
-    undergroundButton.title=undergroundFocus?'Вернуть полный городской контекст':'Показать подземную систему отдельно';
-    if(surfaceButton){surfaceButton.innerHTML=surfaceVisible?'<span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span>':'<span style="font-size:11px;font-weight:700">ПОВЕРХ</span>';surfaceButton.title=surfaceVisible?'Скрыть поверхность и деревья — показать подземную систему':'Показать поверхность и деревья';}
+    undergroundButton.title=undergroundFocus?'Вернуть выбранные слои городской поверхности':'Показать подземную систему отдельно';
     const target=undergroundFocus?new THREE.Vector3(0,-5,0):new THREE.Vector3(0,0,0);
     controls.target.copy(target);controls.update();
   });
   const surfaceButton=document.getElementById('btnSurfaceOnly');
-  if(surfaceButton)surfaceButton.addEventListener('click',()=>{surfaceVisible=!surfaceVisible;surfaceObjects.forEach(o=>o.visible=surfaceVisible);surfaceButton.innerHTML=surfaceVisible?'<span style="font-size:11px;font-weight:700">ЗЕМЛЯ</span>':'<span style="font-size:11px;font-weight:700">ПОВЕРХ</span>';surfaceButton.title=surfaceVisible?'Скрыть поверхность и деревья — показать подземную систему':'Показать поверхность и деревья';});
+  if(surfaceButton)surfaceButton.addEventListener('click',()=>{
+    surfaceVisible=!surfaceVisible;
+    undergroundFocus=!surfaceVisible;
+    applySurfaceLayers();
+    if(undergroundButton){
+      undergroundButton.innerHTML=undergroundFocus?'<span style="font-size:11px;font-weight:700">ВСЁ</span>':'<span style="font-size:11px;font-weight:700">3D</span>';
+      undergroundButton.title=undergroundFocus?'Вернуть выбранные слои городской поверхности':'Показать подземную систему отдельно';
+    }
+    controls.target.copy(undergroundFocus?new THREE.Vector3(0,-5,0):new THREE.Vector3(0,0,0));controls.update();
+  });
+  applySurfaceLayers();
   const flowButton=document.getElementById('btnFlowView');
   if(flowButton)flowButton.addEventListener('click',()=>{flowVisible=!flowVisible;if(particlesMesh)particlesMesh.visible=flowVisible;flowButton.textContent=flowVisible?'Скрыть поток воды':'Режим потока воды';});
   if (preview) {
